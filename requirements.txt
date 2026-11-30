@@ -14,3 +14,5 @@ opentelemetry-instrumentation-fastapi==0.66b2
 opentelemetry-instrumentation-sqlalchemy==0.66b2
 httpx==0.28.1
 cryptography==50.0.2
+PyYAML==6.0.3  # usados pelos testes de contrato (o CI da disciplina instala só este arquivo)
+jsonschema==4.26.0

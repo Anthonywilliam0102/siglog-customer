@@ -24,6 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
 from src.api.cabecalhos import CabecalhosDeSeguranca
+from src.api.openapi30 import para_openapi_30
 from src.api.carga import LimiteDeCorpo, LimiteDeRequisicoes
 from src.api.routes import router
 from src.config.settings import settings
@@ -141,3 +142,16 @@ def metrics(request: Request) -> Response:
 app.add_middleware(LimiteDeRequisicoes, maximo=settings.max_requisicoes_em_andamento)
 app.add_middleware(LimiteDeCorpo, maximo=settings.max_corpo_bytes)
 app.add_middleware(CabecalhosDeSeguranca)  # mais externo: vale também para as respostas 503/413 dos limitadores
+
+
+_openapi_original = app.openapi
+
+
+def _openapi_30() -> dict:
+    """Serve o contrato em OpenAPI 3.0.3 (padrão exigido pela esteira da disciplina)."""
+    if not app.openapi_schema or app.openapi_schema.get("openapi") != "3.0.3":
+        app.openapi_schema = para_openapi_30(_openapi_original())
+    return app.openapi_schema
+
+
+app.openapi = _openapi_30

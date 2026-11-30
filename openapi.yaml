@@ -1,4 +1,4 @@
-openapi: 3.1.0
+openapi: 3.0.3
 info:
   title: SIG-Log Customer
   description: CRM, SAC & Portal do Cliente — Squad 06
@@ -112,19 +112,17 @@ paths:
         in: query
         required: false
         schema:
-          anyOf:
-          - $ref: '#/components/schemas/PedidoStatus'
-          - type: 'null'
           title: Status
+          nullable: true
+          $ref: '#/components/schemas/PedidoStatus'
       - name: customer_id
         in: query
         required: false
         schema:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
           title: Customer Id
+          nullable: true
+          type: string
+          format: uuid
       - name: limit
         in: query
         required: false
@@ -150,10 +148,9 @@ paths:
         in: header
         required: false
         schema:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: X-Api-Key
+          nullable: true
+          type: string
       responses:
         '200':
           description: Successful Response
@@ -215,10 +212,9 @@ paths:
         in: query
         required: false
         schema:
-          anyOf:
-          - $ref: '#/components/schemas/TicketStatus'
-          - type: 'null'
           title: Status
+          nullable: true
+          $ref: '#/components/schemas/TicketStatus'
       - name: limit
         in: query
         required: false
@@ -442,10 +438,9 @@ paths:
         in: header
         required: false
         schema:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: X-Api-Key
+          nullable: true
+          type: string
       responses:
         '200':
           description: Successful Response
@@ -974,17 +969,15 @@ components:
           format: date-time
           title: Created At
         revoked_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
           title: Revoked At
+          nullable: true
+          type: string
+          format: date-time
         last_used_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
           title: Last Used At
+          nullable: true
+          type: string
+          format: date-time
         chave:
           type: string
           title: Chave
@@ -1005,15 +998,13 @@ components:
         squad:
           type: string
           title: Squad
-          examples:
-          - wms
+          example: wms
         nome:
           type: string
           maxLength: 80
           minLength: 3
           title: Nome
-          examples:
-          - Integração do WMS (produção)
+          example: Integração do WMS (produção)
       type: object
       required:
       - squad
@@ -1039,17 +1030,15 @@ components:
           format: date-time
           title: Created At
         revoked_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
           title: Revoked At
+          nullable: true
+          type: string
+          format: date-time
         last_used_at:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
           title: Last Used At
+          nullable: true
+          type: string
+          format: date-time
       type: object
       required:
       - id
@@ -1071,8 +1060,7 @@ components:
           maxLength: 30
           minLength: 2
           title: Tipo
-          examples:
-          - AVARIA
+          example: AVARIA
         descricao:
           type: string
           maxLength: 5000
@@ -1139,42 +1127,35 @@ components:
           maxLength: 200
           minLength: 2
           title: Nome
-          examples:
-          - Loja Exemplo Ltda
+          example: Loja Exemplo Ltda
         documento:
           type: string
           title: Documento
           description: CPF (PF) ou CNPJ (PJ)
-          examples:
-          - '11222333000181'
+          example: '11222333000181'
         tipo:
           type: string
           pattern: ^(PF|PJ)$
           title: Tipo
-          examples:
-          - PJ
+          example: PJ
         email:
           type: string
           pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
           title: Email
-          examples:
-          - contato@exemplo.com
+          example: contato@exemplo.com
         telefone:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Telefone
+          nullable: true
+          type: string
         endereco:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Endereco
+          nullable: true
+          type: string
         owner_sub:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Owner Sub
           description: 'Somente equipe: id do usuário dono do cadastro'
+          nullable: true
+          type: string
       type: object
       required:
       - nome
@@ -1201,15 +1182,13 @@ components:
           type: string
           title: Email
         telefone:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Telefone
+          nullable: true
+          type: string
         endereco:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Endereco
+          nullable: true
+          type: string
         created_at:
           type: string
           format: date-time
@@ -1248,23 +1227,20 @@ components:
           minimum: 1.0
           title: Nota
         comentario:
-          anyOf:
-          - type: string
-            maxLength: 2000
-          - type: 'null'
           title: Comentario
+          nullable: true
+          type: string
+          maxLength: 2000
         order_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
           title: Order Id
+          nullable: true
+          type: string
+          format: uuid
         ticket_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
           title: Ticket Id
+          nullable: true
+          type: string
+          format: uuid
       type: object
       required:
       - target
@@ -1282,22 +1258,19 @@ components:
           type: integer
           title: Nota
         comentario:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Comentario
+          nullable: true
+          type: string
         order_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
           title: Order Id
+          nullable: true
+          type: string
+          format: uuid
         ticket_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
           title: Ticket Id
+          nullable: true
+          type: string
+          format: uuid
       type: object
       required:
       - id
@@ -1316,30 +1289,25 @@ components:
     IntegracaoIn:
       properties:
         base_url:
-          anyOf:
-          - type: string
-            maxLength: 300
-          - type: 'null'
           title: Base Url
           description: https://... (vazio remove)
-          examples:
-          - https://tracking.exemplo.com
+          nullable: true
+          type: string
+          maxLength: 300
+          example: https://tracking.exemplo.com
         header_name:
-          anyOf:
-          - type: string
-            pattern: ^[A-Za-z0-9-]{1,64}$
-          - type: 'null'
           title: Header Name
-          examples:
-          - X-API-Key
+          nullable: true
+          type: string
+          pattern: ^[A-Za-z0-9-]{1,64}$
+          example: X-API-Key
         api_key:
-          anyOf:
-          - type: string
-            maxLength: 512
-            minLength: 8
-          - type: 'null'
           title: Api Key
           description: Guardada cifrada; não é devolvida
+          nullable: true
+          type: string
+          maxLength: 512
+          minLength: 8
         limpar_chave:
           type: boolean
           title: Limpar Chave
@@ -1355,10 +1323,9 @@ components:
           type: string
           title: Nome
         base_url:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Base Url
+          nullable: true
+          type: string
         header_name:
           type: string
           title: Header Name
@@ -1367,16 +1334,14 @@ components:
           title: Tem Chave
           description: Indica se há chave guardada. O valor NUNCA é devolvido.
         atualizado_em:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
           title: Atualizado Em
+          nullable: true
+          type: string
+          format: date-time
         atualizado_por:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Atualizado Por
+          nullable: true
+          type: string
       type: object
       required:
       - squad
@@ -1527,10 +1492,9 @@ components:
           title: Fonte
           description: integracao | simulado | indisponivel | nao_configurada
         status:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Status
+          nullable: true
+          type: string
         detalhes:
           items:
             $ref: '#/components/schemas/DetalheOut'
@@ -1538,10 +1502,9 @@ components:
           title: Detalhes
           default: []
         mensagem:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Mensagem
+          nullable: true
+          type: string
       type: object
       required:
       - squad
@@ -1584,13 +1547,15 @@ components:
         peso_kg:
           type: number
           maximum: 100000.0
-          exclusiveMinimum: 0.0
           title: Peso Kg
+          minimum: 0.0
+          exclusiveMinimum: true
         volume_m3:
           type: number
           maximum: 1000.0
-          exclusiveMinimum: 0.0
           title: Volume M3
+          minimum: 0.0
+          exclusiveMinimum: true
       type: object
       required:
       - customer_id
@@ -1645,18 +1610,16 @@ components:
           type: boolean
           title: Ok
         status_http:
-          anyOf:
-          - type: integer
-          - type: 'null'
           title: Status Http
+          nullable: true
+          type: integer
         ms:
           type: integer
           title: Ms
         erro:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Erro
+          nullable: true
+          type: string
       type: object
       required:
       - ok
@@ -1675,11 +1638,10 @@ components:
           format: uuid
           title: Customer Id
         order_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
           title: Order Id
+          nullable: true
+          type: string
+          format: uuid
         categoria:
           type: string
           title: Categoria
@@ -1723,18 +1685,16 @@ components:
           format: uuid
           title: Customer Id
         order_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
           title: Order Id
+          nullable: true
+          type: string
+          format: uuid
         categoria:
           type: string
           maxLength: 50
           minLength: 2
           title: Categoria
-          examples:
-          - ATRASO
+          example: ATRASO
         prioridade:
           $ref: '#/components/schemas/Prioridade'
           default: MEDIA
@@ -1766,11 +1726,10 @@ components:
           format: uuid
           title: Customer Id
         order_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
           title: Order Id
+          nullable: true
+          type: string
+          format: uuid
         categoria:
           type: string
           title: Categoria

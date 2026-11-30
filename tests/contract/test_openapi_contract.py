@@ -33,3 +33,14 @@ def test_eventos_publicados_tem_routing_key():
         "EntregaAvaliada",
         "ClienteNotificado",
     }
+
+
+def test_contrato_servido_em_openapi_30():
+    """A esteira da disciplina exige OpenAPI 3.0.x (o FastAPI gera 3.1 por padrão)."""
+    import json
+
+    spec = TestClient(app).get("/openapi.json").json()
+    assert spec["openapi"].startswith("3.0")
+    texto = json.dumps(spec)
+    assert '"type": "null"' not in texto and '"const"' not in texto
+    assert TestClient(app).get("/docs").status_code == 200  # Swagger continua funcionando
