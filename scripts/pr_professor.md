@@ -26,7 +26,7 @@ monitoramento e contratos de integração. Sem issue vinculada (entrega única d
 - **Persistência:** PostgreSQL com Alembic (ADR-002). Estrutura em `squads/siglog-customer/` conforme o guia (docs/, src/, tests/, monitoring/).
 
 ## Testes e Evidências
-- `pytest --cov=src --cov-fail-under=75 tests/` com Python 3.11: **140 testes passando, cobertura 95%**.
+- `pytest --cov=src --cov-fail-under=75 tests/` com Python 3.11: **141 testes passando, cobertura 95%**.
 - `flake8 src/ --max-line-length=120` e `black --check src/`: sem erros.
 - `openapi.yaml` validado como OpenAPI 3.0.3; 6 exemplos de evento validados contra o envelope corporativo.
 - Dockerfile com usuário não-root (`USER app`); imagem verificada com Trivy na esteira do repositório de origem.
