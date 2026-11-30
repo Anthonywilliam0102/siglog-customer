@@ -24,8 +24,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
 from src.api.cabecalhos import CabecalhosDeSeguranca
-from src.api.openapi30 import para_openapi_30
 from src.api.carga import LimiteDeCorpo, LimiteDeRequisicoes
+from src.api.openapi30 import para_openapi_30
 from src.api.routes import router
 from src.config.settings import settings
 from src.domain.errors import DomainError
