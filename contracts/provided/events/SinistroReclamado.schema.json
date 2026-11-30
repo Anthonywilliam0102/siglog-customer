@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://siglog.local/contracts/customer/SinistroReclamado.schema.json",
+  "title": "SinistroReclamado",
+  "description": "Evento local: cliente registrou reclamação de avaria ou extravio. Consumidor: Financeiro (estorno e indenização). Não confundir com `SinistroRegistrado` (oficial, produtor siglog-track).",
+  "type": "object",
+  "required": [
+    "eventType",
+    "version",
+    "eventId",
+    "occurredAt",
+    "producer",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "eventType": {
+      "const": "SinistroReclamado"
+    },
+    "version": {
+      "const": "1.0"
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID v4 único. Consumidores devem deduplicar por este campo (entrega at-least-once)."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC, ISO-8601 (ex.: 2026-10-15T14:30:00Z)"
+    },
+    "producer": {
+      "const": "siglog-customer"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "sinistroId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "pedidoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "clienteId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tipoSinistro": {
+          "type": "string"
+        },
+        "valorReclamadoBRL": {
+          "type": "string",
+          "pattern": "^\\d+(\\.\\d+)?$",
+          "description": "valor monetário como texto decimal (ex.: \"290.40\")"
+        }
+      },
+      "required": [
+        "sinistroId",
+        "pedidoId",
+        "clienteId",
+        "tipoSinistro",
+        "valorReclamadoBRL"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

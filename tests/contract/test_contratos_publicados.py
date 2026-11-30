@@ -58,9 +58,9 @@ def test_eventos_realmente_emitidos_obedecem_ao_contrato(client, cliente, atende
 
     with session_factory() as s:
         emitidos = [e.payload for e in s.scalars(select(m.OutboxEvent))]
-    assert {p["event_type"] for p in emitidos} == set(ROUTING_KEYS), "algum evento não foi emitido no fluxo"
+    assert {p["eventType"] for p in emitidos} == set(ROUTING_KEYS), "algum evento não foi emitido no fluxo"
     for payload in emitidos:
-        _validar(ec.envelope_schema(payload["event_type"]), payload)
+        _validar(ec.envelope_schema(payload["eventType"]), payload)
 
 
 def test_asyncapi_tem_um_canal_por_evento():

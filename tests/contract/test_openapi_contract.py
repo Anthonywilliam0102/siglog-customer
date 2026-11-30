@@ -20,4 +20,4 @@ def test_eventos_publicados_tem_routing_key():
     from src.domain.events import ROUTING_KEYS
 
     assert set(ROUTING_KEYS) == {"CotacaoSolicitada", "PedidoCriado", "ChamadoAberto",
-                                 "SinistroRegistrado", "EntregaAvaliada", "ClienteNotificado"}
+                                 "SinistroReclamado", "EntregaAvaliada", "ClienteNotificado"}

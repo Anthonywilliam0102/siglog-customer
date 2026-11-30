@@ -3,15 +3,16 @@ info:
   title: SIG-Log Customer — eventos publicados
   version: 1.0.0
   description: 'Exchange topic `siglog.events` (durável). Entrega at-least-once via
-    Outbox: deduplique por `event_id`.'
+    Outbox: deduplique por `eventId`.'
 servers:
   broker:
     url: ${RABBITMQ_URL}
     protocol: amqp
     description: RabbitMQ compartilhado entre os squads
 channels:
-  customer.cotacao.solicitada:
-    description: 'Cliente pediu uma cotação. Consumidor típico: Financeiro (opcional).'
+  customer.cotacao_solicitada:
+    description: 'Evento local: cliente pediu uma cotação. Consumidor típico: Financeiro
+      (opcional).'
     subscribe:
       operationId: consumirCotacaoSolicitada
       message:
@@ -21,63 +22,60 @@ channels:
           $schema: https://json-schema.org/draft/2020-12/schema
           $id: https://siglog.local/contracts/customer/CotacaoSolicitada.schema.json
           title: CotacaoSolicitada
-          description: 'Cliente pediu uma cotação. Consumidor típico: Financeiro (opcional).'
+          description: 'Evento local: cliente pediu uma cotação. Consumidor típico:
+            Financeiro (opcional).'
           type: object
           required:
-          - event_id
-          - event_type
+          - eventType
           - version
-          - occurred_at
+          - eventId
+          - occurredAt
           - producer
-          - correlation_id
-          - data
+          - payload
           additionalProperties: false
           properties:
-            event_id:
-              type: string
-              format: uuid
-              description: Identificador único. Consumidores devem deduplicar por
-                este campo (entrega at-least-once).
-            event_type:
+            eventType:
               const: CotacaoSolicitada
             version:
-              const: 1
-            occurred_at:
-              type: string
-              format: date-time
-            producer:
-              const: siglog-customer
-            correlation_id:
+              const: '1.0'
+            eventId:
               type: string
               format: uuid
-              description: Propague nos seus eventos/logs para rastrear o fluxo entre
-                squads.
-            data:
+              description: UUID v4 único. Consumidores devem deduplicar por este campo
+                (entrega at-least-once).
+            occurredAt:
+              type: string
+              format: date-time
+              description: 'UTC, ISO-8601 (ex.: 2026-10-15T14:30:00Z)'
+            producer:
+              const: siglog-customer
+            payload:
               type: object
               properties:
-                cotacao_id: &id001
+                cotacaoId: &id001
                   type: string
                   format: uuid
-                cliente_id: *id001
+                clienteId: *id001
                 origem:
                   type: string
                 destino:
                   type: string
-                peso_kg:
+                pesoKg:
                   type: number
-                volume_m3:
+                volumeM3:
                   type: number
               required:
-              - cotacao_id
-              - cliente_id
+              - cotacaoId
+              - clienteId
               - origem
               - destino
-              - peso_kg
-              - volume_m3
+              - pesoKg
+              - volumeM3
               additionalProperties: false
-  customer.pedido.criado:
-    description: 'Pedido criado a partir de uma cotação válida. Consumidores: WMS
-      (iniciar separação) e Financeiro (frete e cobrança).'
+  customer.pedido_criado:
+    description: 'Evento OFICIAL (catálogo corporativo, nº 1). Pedido criado a partir
+      de uma cotação válida. Consumidores: WMS (iniciar separação) e Financeiro (frete
+      e cobrança).'
     subscribe:
       operationId: consumirPedidoCriado
       message:
@@ -87,74 +85,87 @@ channels:
           $schema: https://json-schema.org/draft/2020-12/schema
           $id: https://siglog.local/contracts/customer/PedidoCriado.schema.json
           title: PedidoCriado
-          description: 'Pedido criado a partir de uma cotação válida. Consumidores:
-            WMS (iniciar separação) e Financeiro (frete e cobrança).'
+          description: 'Evento OFICIAL (catálogo corporativo, nº 1). Pedido criado
+            a partir de uma cotação válida. Consumidores: WMS (iniciar separação)
+            e Financeiro (frete e cobrança).'
           type: object
           required:
-          - event_id
-          - event_type
+          - eventType
           - version
-          - occurred_at
+          - eventId
+          - occurredAt
           - producer
-          - correlation_id
-          - data
+          - payload
           additionalProperties: false
           properties:
-            event_id:
-              type: string
-              format: uuid
-              description: Identificador único. Consumidores devem deduplicar por
-                este campo (entrega at-least-once).
-            event_type:
+            eventType:
               const: PedidoCriado
             version:
-              const: 1
-            occurred_at:
-              type: string
-              format: date-time
-            producer:
-              const: siglog-customer
-            correlation_id:
+              const: '1.0'
+            eventId:
               type: string
               format: uuid
-              description: Propague nos seus eventos/logs para rastrear o fluxo entre
-                squads.
-            data:
+              description: UUID v4 único. Consumidores devem deduplicar por este campo
+                (entrega at-least-once).
+            occurredAt:
+              type: string
+              format: date-time
+              description: 'UTC, ISO-8601 (ex.: 2026-10-15T14:30:00Z)'
+            producer:
+              const: siglog-customer
+            payload:
               type: object
               properties:
-                pedido_id: *id001
-                cliente_id: *id001
-                cotacao_id: *id001
+                pedidoId: *id001
+                clienteId: *id001
                 origem:
                   type: string
                 destino:
                   type: string
-                carga:
-                  type: object
-                  properties:
-                    peso_kg:
-                      type: number
-                    volume_m3:
-                      type: number
-                  required:
-                  - peso_kg
-                  - volume_m3
-                  additionalProperties: false
-                valor_estimado: &id002
+                itens:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      sku:
+                        type: string
+                      quantidade:
+                        type: integer
+                      pesoKg:
+                        type: number
+                    required:
+                    - sku
+                    - quantidade
+                    - pesoKg
+                    additionalProperties: false
+                tipoCarga:
+                  enum:
+                  - SECA
+                  - REFRIGERADA
+                  - PERIGOSA
+                slaHoras:
+                  type: integer
+                cotacaoId: *id001
+                volumeM3:
+                  type: number
+                valorEstimadoBRL: &id002
                   type: string
                   pattern: ^\d+(\.\d+)?$
                   description: 'valor monetário como texto decimal (ex.: "290.40")'
               required:
-              - pedido_id
-              - cliente_id
-              - cotacao_id
+              - pedidoId
+              - clienteId
               - origem
               - destino
-              - carga
-              - valor_estimado
+              - itens
+              - tipoCarga
+              - slaHoras
+              - cotacaoId
+              - volumeM3
+              - valorEstimadoBRL
               additionalProperties: false
-  customer.chamado.aberto:
-    description: Chamado de atendimento aberto no SAC (indicadores).
+  customer.chamado_aberto:
+    description: 'Evento local: chamado de atendimento aberto no SAC (indicadores).'
     subscribe:
       operationId: consumirChamadoAberto
       message:
@@ -164,43 +175,38 @@ channels:
           $schema: https://json-schema.org/draft/2020-12/schema
           $id: https://siglog.local/contracts/customer/ChamadoAberto.schema.json
           title: ChamadoAberto
-          description: Chamado de atendimento aberto no SAC (indicadores).
+          description: 'Evento local: chamado de atendimento aberto no SAC (indicadores).'
           type: object
           required:
-          - event_id
-          - event_type
+          - eventType
           - version
-          - occurred_at
+          - eventId
+          - occurredAt
           - producer
-          - correlation_id
-          - data
+          - payload
           additionalProperties: false
           properties:
-            event_id:
-              type: string
-              format: uuid
-              description: Identificador único. Consumidores devem deduplicar por
-                este campo (entrega at-least-once).
-            event_type:
+            eventType:
               const: ChamadoAberto
             version:
-              const: 1
-            occurred_at:
-              type: string
-              format: date-time
-            producer:
-              const: siglog-customer
-            correlation_id:
+              const: '1.0'
+            eventId:
               type: string
               format: uuid
-              description: Propague nos seus eventos/logs para rastrear o fluxo entre
-                squads.
-            data:
+              description: UUID v4 único. Consumidores devem deduplicar por este campo
+                (entrega at-least-once).
+            occurredAt:
+              type: string
+              format: date-time
+              description: 'UTC, ISO-8601 (ex.: 2026-10-15T14:30:00Z)'
+            producer:
+              const: siglog-customer
+            payload:
               type: object
               properties:
-                ticket_id: *id001
-                cliente_id: *id001
-                pedido_id:
+                ticketId: *id001
+                clienteId: *id001
+                pedidoId:
                   type:
                   - string
                   - 'null'
@@ -213,74 +219,73 @@ channels:
                   - MEDIA
                   - BAIXA
               required:
-              - ticket_id
-              - cliente_id
-              - pedido_id
+              - ticketId
+              - clienteId
+              - pedidoId
               - categoria
               - prioridade
               additionalProperties: false
-  customer.sinistro.registrado:
-    description: 'Avaria, extravio ou ocorrência registrada. Consumidor: Financeiro
-      (estorno e indenização).'
+  customer.sinistro_reclamado:
+    description: 'Evento local: cliente registrou reclamação de avaria ou extravio.
+      Consumidor: Financeiro (estorno e indenização). Não confundir com `SinistroRegistrado`
+      (oficial, produtor siglog-track).'
     subscribe:
-      operationId: consumirSinistroRegistrado
+      operationId: consumirSinistroReclamado
       message:
-        name: SinistroRegistrado
+        name: SinistroReclamado
         contentType: application/json
         payload:
           $schema: https://json-schema.org/draft/2020-12/schema
-          $id: https://siglog.local/contracts/customer/SinistroRegistrado.schema.json
-          title: SinistroRegistrado
-          description: 'Avaria, extravio ou ocorrência registrada. Consumidor: Financeiro
-            (estorno e indenização).'
+          $id: https://siglog.local/contracts/customer/SinistroReclamado.schema.json
+          title: SinistroReclamado
+          description: 'Evento local: cliente registrou reclamação de avaria ou extravio.
+            Consumidor: Financeiro (estorno e indenização). Não confundir com `SinistroRegistrado`
+            (oficial, produtor siglog-track).'
           type: object
           required:
-          - event_id
-          - event_type
+          - eventType
           - version
-          - occurred_at
+          - eventId
+          - occurredAt
           - producer
-          - correlation_id
-          - data
+          - payload
           additionalProperties: false
           properties:
-            event_id:
+            eventType:
+              const: SinistroReclamado
+            version:
+              const: '1.0'
+            eventId:
               type: string
               format: uuid
-              description: Identificador único. Consumidores devem deduplicar por
-                este campo (entrega at-least-once).
-            event_type:
-              const: SinistroRegistrado
-            version:
-              const: 1
-            occurred_at:
+              description: UUID v4 único. Consumidores devem deduplicar por este campo
+                (entrega at-least-once).
+            occurredAt:
               type: string
               format: date-time
+              description: 'UTC, ISO-8601 (ex.: 2026-10-15T14:30:00Z)'
             producer:
               const: siglog-customer
-            correlation_id:
-              type: string
-              format: uuid
-              description: Propague nos seus eventos/logs para rastrear o fluxo entre
-                squads.
-            data:
+            payload:
               type: object
               properties:
-                sinistro_id: *id001
-                pedido_id: *id001
-                cliente_id: *id001
-                tipo:
+                sinistroId: *id001
+                pedidoId: *id001
+                clienteId: *id001
+                tipoSinistro:
                   type: string
-                valor_reclamado: *id002
+                valorReclamadoBRL: *id002
               required:
-              - sinistro_id
-              - pedido_id
-              - cliente_id
-              - tipo
-              - valor_reclamado
+              - sinistroId
+              - pedidoId
+              - clienteId
+              - tipoSinistro
+              - valorReclamadoBRL
               additionalProperties: false
-  customer.entrega.avaliada:
-    description: Cliente avaliou a entrega (indicadores de Frota e Tracking).
+  customer.entrega_avaliada:
+    description: 'Evento OFICIAL (catálogo corporativo, nº 10). Cliente avaliou a
+      entrega. Consumidores: Frota, People e WMS. `viagemId` e `entregueNoPrazo` ficam
+      nulos até a integração com Frota/Track.'
     subscribe:
       operationId: consumirEntregaAvaliada
       message:
@@ -290,53 +295,67 @@ channels:
           $schema: https://json-schema.org/draft/2020-12/schema
           $id: https://siglog.local/contracts/customer/EntregaAvaliada.schema.json
           title: EntregaAvaliada
-          description: Cliente avaliou a entrega (indicadores de Frota e Tracking).
+          description: 'Evento OFICIAL (catálogo corporativo, nº 10). Cliente avaliou
+            a entrega. Consumidores: Frota, People e WMS. `viagemId` e `entregueNoPrazo`
+            ficam nulos até a integração com Frota/Track.'
           type: object
           required:
-          - event_id
-          - event_type
+          - eventType
           - version
-          - occurred_at
+          - eventId
+          - occurredAt
           - producer
-          - correlation_id
-          - data
+          - payload
           additionalProperties: false
           properties:
-            event_id:
-              type: string
-              format: uuid
-              description: Identificador único. Consumidores devem deduplicar por
-                este campo (entrega at-least-once).
-            event_type:
+            eventType:
               const: EntregaAvaliada
             version:
-              const: 1
-            occurred_at:
-              type: string
-              format: date-time
-            producer:
-              const: siglog-customer
-            correlation_id:
+              const: '1.0'
+            eventId:
               type: string
               format: uuid
-              description: Propague nos seus eventos/logs para rastrear o fluxo entre
-                squads.
-            data:
+              description: UUID v4 único. Consumidores devem deduplicar por este campo
+                (entrega at-least-once).
+            occurredAt:
+              type: string
+              format: date-time
+              description: 'UTC, ISO-8601 (ex.: 2026-10-15T14:30:00Z)'
+            producer:
+              const: siglog-customer
+            payload:
               type: object
               properties:
-                pedido_id: *id001
-                cliente_id: *id001
+                avaliacaoId: *id001
+                pedidoId: *id001
+                viagemId:
+                  type:
+                  - string
+                  - 'null'
                 nota:
                   type: integer
                   minimum: 1
                   maximum: 5
+                comentario:
+                  type:
+                  - string
+                  - 'null'
+                entregueNoPrazo:
+                  type:
+                  - boolean
+                  - 'null'
+                clienteId: *id001
               required:
-              - pedido_id
-              - cliente_id
+              - avaliacaoId
+              - pedidoId
+              - viagemId
               - nota
+              - comentario
+              - entregueNoPrazo
+              - clienteId
               additionalProperties: false
-  customer.cliente.notificado:
-    description: Notificação enviada ao cliente (auditoria).
+  customer.cliente_notificado:
+    description: 'Evento local: notificação enviada ao cliente (auditoria).'
     subscribe:
       operationId: consumirClienteNotificado
       message:
@@ -346,47 +365,42 @@ channels:
           $schema: https://json-schema.org/draft/2020-12/schema
           $id: https://siglog.local/contracts/customer/ClienteNotificado.schema.json
           title: ClienteNotificado
-          description: Notificação enviada ao cliente (auditoria).
+          description: 'Evento local: notificação enviada ao cliente (auditoria).'
           type: object
           required:
-          - event_id
-          - event_type
+          - eventType
           - version
-          - occurred_at
+          - eventId
+          - occurredAt
           - producer
-          - correlation_id
-          - data
+          - payload
           additionalProperties: false
           properties:
-            event_id:
-              type: string
-              format: uuid
-              description: Identificador único. Consumidores devem deduplicar por
-                este campo (entrega at-least-once).
-            event_type:
+            eventType:
               const: ClienteNotificado
             version:
-              const: 1
-            occurred_at:
-              type: string
-              format: date-time
-            producer:
-              const: siglog-customer
-            correlation_id:
+              const: '1.0'
+            eventId:
               type: string
               format: uuid
-              description: Propague nos seus eventos/logs para rastrear o fluxo entre
-                squads.
-            data:
+              description: UUID v4 único. Consumidores devem deduplicar por este campo
+                (entrega at-least-once).
+            occurredAt:
+              type: string
+              format: date-time
+              description: 'UTC, ISO-8601 (ex.: 2026-10-15T14:30:00Z)'
+            producer:
+              const: siglog-customer
+            payload:
               type: object
               properties:
-                cliente_id: *id001
+                clienteId: *id001
                 canal:
                   type: string
                 motivo:
                   type: string
               required:
-              - cliente_id
+              - clienteId
               - canal
               - motivo
               additionalProperties: false

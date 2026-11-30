@@ -2,7 +2,7 @@
 
 Execução: python -m src.infrastructure.outbox_publisher
 Entrega at-least-once: se o processo cair após publicar e antes do commit, o evento é reenviado;
-consumidores devem deduplicar por `event_id`.
+consumidores devem deduplicar por `eventId`.
 """
 import asyncio
 import json
@@ -76,7 +76,7 @@ async def main() -> None:
             await exchange.publish(
                 aio_pika.Message(json.dumps(payload).encode(), content_type="application/json",
                                  delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-                                 message_id=payload.get("event_id")),
+                                 message_id=payload.get("eventId")),
                 routing_key=routing_key)
 
         while True:

@@ -1,12 +1,12 @@
 """Consumidor de EXEMPLO dos eventos do CRM no RabbitMQ (também serve para provar a entrega).
 
 Cria uma fila durável própria ligada ao exchange `siglog.events`, imprime cada evento e confirma (ack).
-Os outros squads podem copiar este arquivo como ponto de partida. Deduplica por `event_id` (entrega at-least-once).
+Os outros squads podem copiar este arquivo como ponto de partida. Deduplica por `eventId` (entrega at-least-once).
 
 Uso:
   RABBITMQ_URL=amqp://usuario:senha@host:5672/ \\
-    python scripts/consumir_eventos.py --fila wms-pedidos --chave customer.pedido.criado --max 5
-  # várias chaves:  --chave customer.pedido.criado --chave customer.sinistro.registrado     (padrão: customer.#)
+    python scripts/consumir_eventos.py --fila wms-pedidos --chave customer.pedido_criado --max 5
+  # várias chaves:  --chave customer.pedido_criado --chave customer.sinistro_reclamado     (padrão: customer.#)
 """
 import argparse
 import asyncio
@@ -35,12 +35,12 @@ async def principal(args) -> int:
                     async for msg in it:
                         async with msg.process():  # ack ao sair do bloco sem erro
                             ev = json.loads(msg.body)
-                            if ev["event_id"] in vistos:
-                                print("duplicado, ignorando", ev["event_id"])
+                            if ev["eventId"] in vistos:
+                                print("duplicado, ignorando", ev["eventId"])
                                 continue
-                            vistos.add(ev["event_id"])
+                            vistos.add(ev["eventId"])
                             recebidos += 1
-                            print(f"{ev['occurred_at']}  {ev['event_type']:<20} {msg.routing_key:<30} id={ev['event_id'][:8]}")
+                            print(f"{ev['occurredAt']}  {ev['eventType']:<20} {msg.routing_key:<30} id={ev['eventId'][:8]}")
                             if recebidos >= args.max:
                                 break
         except TimeoutError:

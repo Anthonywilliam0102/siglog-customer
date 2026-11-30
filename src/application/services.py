@@ -28,6 +28,10 @@ class Actor:
         return self.role in rules.STAFF
 
 
+# Valores padrão exigidos pelo payload oficial de `PedidoCriado` que o portal ainda não coleta do cliente.
+TIPO_CARGA_PADRAO = "SECA"
+SLA_ENTREGA_HORAS = 72
+
 # ---------- helpers ----------
 def _emit(session: Session, event_type: str, data: dict) -> None:
     session.add(m.OutboxEvent(routing_key=events.ROUTING_KEYS[event_type],
@@ -87,8 +91,8 @@ def solicitar_cotacao(session: Session, actor: Actor, customer_id: uuid.UUID, or
     session.add(q)
     session.flush()
     _emit(session, "CotacaoSolicitada", {
-        "cotacao_id": str(q.id), "cliente_id": str(customer_id), "origem": origem,
-        "destino": destino, "peso_kg": peso_kg, "volume_m3": volume_m3})
+        "cotacaoId": str(q.id), "clienteId": str(customer_id), "origem": origem,
+        "destino": destino, "pesoKg": peso_kg, "volumeM3": volume_m3})
     return q
 
 
@@ -108,10 +112,10 @@ def criar_pedido(session: Session, actor: Actor, quote_id: uuid.UUID) -> m.Order
     session.add(o)
     _flush_or_conflict(session, "Cotação já utilizada em um pedido")
     _emit(session, "PedidoCriado", {
-        "pedido_id": str(o.id), "cliente_id": str(o.customer_id), "cotacao_id": str(q.id),
-        "origem": o.origem, "destino": o.destino,
-        "carga": {"peso_kg": q.peso_kg, "volume_m3": q.volume_m3},
-        "valor_estimado": str(o.valor_estimado)})
+        "pedidoId": str(o.id), "clienteId": str(o.customer_id), "origem": o.origem, "destino": o.destino,
+        "itens": [{"sku": "CARGA-GERAL", "quantidade": 1, "pesoKg": q.peso_kg}],
+        "tipoCarga": TIPO_CARGA_PADRAO, "slaHoras": SLA_ENTREGA_HORAS,
+        "cotacaoId": str(q.id), "volumeM3": q.volume_m3, "valorEstimadoBRL": str(o.valor_estimado)})
     return o
 
 
@@ -146,7 +150,7 @@ def atualizar_status_pedido(session: Session, actor: Actor, order_id: uuid.UUID,
         raise DomainError(f"Transição de status inválida: {o.status} -> {status}")
     o.status = status
     _emit(session, "ClienteNotificado", {
-        "cliente_id": str(o.customer_id), "canal": "email", "motivo": f"pedido {status}"})
+        "clienteId": str(o.customer_id), "canal": "email", "motivo": f"pedido {status}"})
     return o
 
 
@@ -171,8 +175,8 @@ def abrir_ticket(session: Session, actor: Actor, customer_id: uuid.UUID, categor
         mensagem=f"Recebemos o seu chamado. Prioridade {prioridade.value.lower()}: nossa equipe responde em até {horas} h. "
                  "Aguarde, vamos falar com você por aqui. Pode enviar novas informações a qualquer momento."))
     _emit(session, "ChamadoAberto", {
-        "ticket_id": str(t.id), "cliente_id": str(customer_id),
-        "pedido_id": str(order_id) if order_id else None,
+        "ticketId": str(t.id), "clienteId": str(customer_id),
+        "pedidoId": str(order_id) if order_id else None,
         "categoria": categoria, "prioridade": prioridade})
     return t
 
@@ -217,9 +221,9 @@ def registrar_sinistro(session: Session, actor: Actor, order_id: uuid.UUID, tipo
                 valor_reclamado=valor_reclamado)
     session.add(c)
     session.flush()
-    _emit(session, "SinistroRegistrado", {
-        "sinistro_id": str(c.id), "pedido_id": str(o.id), "cliente_id": str(o.customer_id),
-        "tipo": tipo, "valor_reclamado": str(valor_reclamado)})
+    _emit(session, "SinistroReclamado", {
+        "sinistroId": str(c.id), "pedidoId": str(o.id), "clienteId": str(o.customer_id),
+        "tipoSinistro": tipo, "valorReclamadoBRL": str(valor_reclamado)})
     return c
 
 
@@ -258,7 +262,8 @@ def avaliar(session: Session, actor: Actor, target: FeedbackTarget, nota: int,
         raise Conflict("Este item já foi avaliado") from exc
     if target == FeedbackTarget.ENTREGA:
         _emit(session, "EntregaAvaliada", {
-            "pedido_id": str(order_id), "cliente_id": str(customer_id), "nota": nota})
+            "avaliacaoId": str(f.id), "pedidoId": str(order_id), "viagemId": None, "nota": nota,
+            "comentario": comentario, "entregueNoPrazo": None, "clienteId": str(customer_id)})
     return f
 
 

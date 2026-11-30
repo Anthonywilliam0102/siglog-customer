@@ -2,54 +2,45 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://siglog.local/contracts/customer/PedidoCriado.schema.json",
   "title": "PedidoCriado",
-  "description": "Pedido criado a partir de uma cotação válida. Consumidores: WMS (iniciar separação) e Financeiro (frete e cobrança).",
+  "description": "Evento OFICIAL (catálogo corporativo, nº 1). Pedido criado a partir de uma cotação válida. Consumidores: WMS (iniciar separação) e Financeiro (frete e cobrança).",
   "type": "object",
   "required": [
-    "event_id",
-    "event_type",
+    "eventType",
     "version",
-    "occurred_at",
+    "eventId",
+    "occurredAt",
     "producer",
-    "correlation_id",
-    "data"
+    "payload"
   ],
   "additionalProperties": false,
   "properties": {
-    "event_id": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Identificador único. Consumidores devem deduplicar por este campo (entrega at-least-once)."
-    },
-    "event_type": {
+    "eventType": {
       "const": "PedidoCriado"
     },
     "version": {
-      "const": 1
+      "const": "1.0"
     },
-    "occurred_at": {
+    "eventId": {
       "type": "string",
-      "format": "date-time"
+      "format": "uuid",
+      "description": "UUID v4 único. Consumidores devem deduplicar por este campo (entrega at-least-once)."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC, ISO-8601 (ex.: 2026-10-15T14:30:00Z)"
     },
     "producer": {
       "const": "siglog-customer"
     },
-    "correlation_id": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Propague nos seus eventos/logs para rastrear o fluxo entre squads."
-    },
-    "data": {
+    "payload": {
       "type": "object",
       "properties": {
-        "pedido_id": {
+        "pedidoId": {
           "type": "string",
           "format": "uuid"
         },
-        "cliente_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "cotacao_id": {
+        "clienteId": {
           "type": "string",
           "format": "uuid"
         },
@@ -59,36 +50,63 @@
         "destino": {
           "type": "string"
         },
-        "carga": {
-          "type": "object",
-          "properties": {
-            "peso_kg": {
-              "type": "number"
+        "itens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sku": {
+                "type": "string"
+              },
+              "quantidade": {
+                "type": "integer"
+              },
+              "pesoKg": {
+                "type": "number"
+              }
             },
-            "volume_m3": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "peso_kg",
-            "volume_m3"
-          ],
-          "additionalProperties": false
+            "required": [
+              "sku",
+              "quantidade",
+              "pesoKg"
+            ],
+            "additionalProperties": false
+          }
         },
-        "valor_estimado": {
+        "tipoCarga": {
+          "enum": [
+            "SECA",
+            "REFRIGERADA",
+            "PERIGOSA"
+          ]
+        },
+        "slaHoras": {
+          "type": "integer"
+        },
+        "cotacaoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "volumeM3": {
+          "type": "number"
+        },
+        "valorEstimadoBRL": {
           "type": "string",
           "pattern": "^\\d+(\\.\\d+)?$",
           "description": "valor monetário como texto decimal (ex.: \"290.40\")"
         }
       },
       "required": [
-        "pedido_id",
-        "cliente_id",
-        "cotacao_id",
+        "pedidoId",
+        "clienteId",
         "origem",
         "destino",
-        "carga",
-        "valor_estimado"
+        "itens",
+        "tipoCarga",
+        "slaHoras",
+        "cotacaoId",
+        "volumeM3",
+        "valorEstimadoBRL"
       ],
       "additionalProperties": false
     }

@@ -62,8 +62,8 @@ def test_fluxo_completo_e_eventos(client, cliente, atendente, session_factory):
     assert client.post("/feedback", json=fb, headers=cliente).status_code == 409  # uma avaliação por pedido
 
     ev = _eventos(session_factory)
-    for esperado in ["customer.cotacao.solicitada", "customer.pedido.criado", "customer.chamado.aberto",
-                     "customer.sinistro.registrado", "customer.entrega.avaliada", "customer.cliente.notificado"]:
+    for esperado in ["customer.cotacao_solicitada", "customer.pedido_criado", "customer.chamado_aberto",
+                     "customer.sinistro_reclamado", "customer.entrega_avaliada", "customer.cliente_notificado"]:
         assert esperado in ev
 
 
@@ -132,10 +132,10 @@ def test_transicoes_de_status_do_pedido(client, cliente, atendente, session_fact
     # pular etapas é inválido
     assert client.patch(f"/orders/{oid}/status", json={"status": "ENTREGUE"}, headers=atendente).status_code == 422
     assert client.patch(f"/orders/{oid}/status", json={"status": "EM_SEPARACAO"}, headers=atendente).status_code == 200
-    n = _eventos(session_factory).count("customer.cliente.notificado")
+    n = _eventos(session_factory).count("customer.cliente_notificado")
     # repetir o mesmo status é idempotente e não notifica de novo
     assert client.patch(f"/orders/{oid}/status", json={"status": "EM_SEPARACAO"}, headers=atendente).status_code == 200
-    assert _eventos(session_factory).count("customer.cliente.notificado") == n
+    assert _eventos(session_factory).count("customer.cliente_notificado") == n
     # pedido cancelado é final
     assert client.patch(f"/orders/{oid}/status", json={"status": "CANCELADO"}, headers=atendente).status_code == 200
     assert client.patch(f"/orders/{oid}/status", json={"status": "ENTREGUE"}, headers=atendente).status_code == 422
@@ -156,7 +156,7 @@ def test_dados_persistidos_antes_da_resposta(client, cliente, session_factory):
     _criar_cliente(client, cliente)
     with session_factory() as s:  # sessão nova: só enxerga o que foi commitado
         assert s.scalar(select(m.Customer)) is not None
-        assert "customer.cotacao.solicitada" not in [e.routing_key for e in s.scalars(select(m.OutboxEvent))]
+        assert "customer.cotacao_solicitada" not in [e.routing_key for e in s.scalars(select(m.OutboxEvent))]
 
 
 def test_metricas_nao_criam_serie_por_uuid(client, cliente):

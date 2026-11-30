@@ -49,4 +49,4 @@ def test_envelope_de_evento_tem_campos_obrigatorios():
     from src.domain.events import envelope
 
     e = envelope("PedidoCriado", {"pedido_id": "x"})
-    assert {"event_id", "event_type", "version", "occurred_at", "producer", "correlation_id", "data"} <= e.keys()
+    assert {"eventId", "eventType", "version", "occurredAt", "producer", "payload"} <= e.keys()

@@ -2,54 +2,49 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://siglog.local/contracts/customer/ChamadoAberto.schema.json",
   "title": "ChamadoAberto",
-  "description": "Chamado de atendimento aberto no SAC (indicadores).",
+  "description": "Evento local: chamado de atendimento aberto no SAC (indicadores).",
   "type": "object",
   "required": [
-    "event_id",
-    "event_type",
+    "eventType",
     "version",
-    "occurred_at",
+    "eventId",
+    "occurredAt",
     "producer",
-    "correlation_id",
-    "data"
+    "payload"
   ],
   "additionalProperties": false,
   "properties": {
-    "event_id": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Identificador único. Consumidores devem deduplicar por este campo (entrega at-least-once)."
-    },
-    "event_type": {
+    "eventType": {
       "const": "ChamadoAberto"
     },
     "version": {
-      "const": 1
+      "const": "1.0"
     },
-    "occurred_at": {
+    "eventId": {
       "type": "string",
-      "format": "date-time"
+      "format": "uuid",
+      "description": "UUID v4 único. Consumidores devem deduplicar por este campo (entrega at-least-once)."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC, ISO-8601 (ex.: 2026-10-15T14:30:00Z)"
     },
     "producer": {
       "const": "siglog-customer"
     },
-    "correlation_id": {
-      "type": "string",
-      "format": "uuid",
-      "description": "Propague nos seus eventos/logs para rastrear o fluxo entre squads."
-    },
-    "data": {
+    "payload": {
       "type": "object",
       "properties": {
-        "ticket_id": {
+        "ticketId": {
           "type": "string",
           "format": "uuid"
         },
-        "cliente_id": {
+        "clienteId": {
           "type": "string",
           "format": "uuid"
         },
-        "pedido_id": {
+        "pedidoId": {
           "type": [
             "string",
             "null"
@@ -68,9 +63,9 @@
         }
       },
       "required": [
-        "ticket_id",
-        "cliente_id",
-        "pedido_id",
+        "ticketId",
+        "clienteId",
+        "pedidoId",
         "categoria",
         "prioridade"
       ],

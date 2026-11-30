@@ -8,7 +8,7 @@ from src.infrastructure.outbox_publisher import publish_pending
 
 def test_outbox_publica_e_marca_como_publicado(session_factory):
     with session_factory() as s:
-        s.add(m.OutboxEvent(routing_key="customer.pedido.criado", payload={"event_id": "1"}))
+        s.add(m.OutboxEvent(routing_key="customer.pedido_criado", payload={"eventId": "1"}))
         s.commit()
 
     enviados = []
@@ -21,13 +21,13 @@ def test_outbox_publica_e_marca_como_publicado(session_factory):
     with session_factory() as s:
         assert asyncio.run(publish_pending(s, fake_publish)) == 0  # nada pendente
         assert s.scalar(select(m.OutboxEvent)).published_at is not None
-    assert enviados == [("customer.pedido.criado", {"event_id": "1"})]
+    assert enviados == [("customer.pedido_criado", {"eventId": "1"})]
 
 
 def test_falha_no_meio_do_lote_marca_o_que_ja_foi_publicado(session_factory):
     with session_factory() as s:
         for i in range(3):
-            s.add(m.OutboxEvent(routing_key=f"k{i}", payload={"event_id": str(i)}))
+            s.add(m.OutboxEvent(routing_key=f"k{i}", payload={"eventId": str(i)}))
         s.commit()
 
     async def publish_com_erro(rk, payload):
