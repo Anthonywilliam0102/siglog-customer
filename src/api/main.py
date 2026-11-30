@@ -2,6 +2,7 @@
 
 Fase 0: apenas health check e métricas. Endpoints de negócio (A.6) vêm nas próximas fases.
 """
+
 import hmac
 import json
 import logging
@@ -48,8 +49,11 @@ app = FastAPI(
 
 if settings.cors_origins:
     app.add_middleware(
-        CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
-        allow_methods=["GET", "POST", "PATCH"], allow_headers=["Authorization", "Content-Type"])
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 app.include_router(router)
 setup_tracing(app, engine)
 REGISTRY.register(DomainCollector(SessionLocal))
@@ -65,14 +69,18 @@ async def domain_error_handler(request: Request, exc: DomainError):
 async def pool_timeout_handler(request: Request, exc: PoolTimeoutError):
     # Sem conexão livre no pool: falha rápida (o cliente tenta de novo) em vez de segurar threads e travar a API.
     log_event("db_pool_exhausted", level="WARNING", path=request.url.path)
-    return JSONResponse({"detail": "Servidor ocupado, tente novamente em instantes"}, status_code=503,
-                        headers={"Retry-After": "2"})
+    return JSONResponse(
+        {"detail": "Servidor ocupado, tente novamente em instantes"}, status_code=503, headers={"Retry-After": "2"}
+    )
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request: Request, exc: RequestValidationError):
     # Não devolve o valor enviado (`input`): evita erro 500 com Infinity/NaN e eco de dados do usuário na resposta.
-    erros = [{"loc": list(e.get("loc", [])), "msg": e.get("msg", "inválido"), "type": e.get("type", "")} for e in exc.errors()]
+    erros = [
+        {"loc": list(e.get("loc", [])), "msg": e.get("msg", "inválido"), "type": e.get("type", "")}
+        for e in exc.errors()
+    ]
     return JSONResponse({"detail": erros}, status_code=422)
 
 
@@ -83,13 +91,17 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
 
 
 def log_event(event: str, level: str = "INFO", **extra) -> None:
-    log.info(json.dumps({
-        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "service": settings.service_name,
-        "event": event,
-        "level": level,
-        **extra,
-    }))
+    log.info(
+        json.dumps(
+            {
+                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "service": settings.service_name,
+                "event": event,
+                "level": level,
+                **extra,
+            }
+        )
+    )
 
 
 @app.middleware("http")

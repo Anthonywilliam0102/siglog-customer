@@ -1,4 +1,5 @@
 """Regras de negócio puras (sem framework). Ver docs/02_requirements.md (RN01–RN06)."""
+
 import re
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal

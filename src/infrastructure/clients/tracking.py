@@ -3,6 +3,7 @@
 PENDENTE DE ALINHAMENTO: o formato abaixo é uma SUPOSIÇÃO até o OpenAPI do Tracking ser publicado.
 Esperado: GET {base}/tracking/orders/{order_id} -> {"status": "...", "events": [{"timestamp","description","location"}]}
 """
+
 from datetime import timedelta
 
 import httpx
@@ -24,7 +25,7 @@ class TrackingUnavailable(DomainError):
 
 
 def fetch_tracking(order_id: str, base_url: str | None = None, headers: dict | None = None) -> dict:
-    """`base_url`/`headers` vêm da configuração de integração (tela de Configurações); senão, da variável de ambiente."""
+    """`base_url`/`headers` vêm da configuração de integração (tela de Configurações); senão, do ambiente."""
     base = base_url or settings.tracking_base_url
     if not base:
         raise TrackingUnavailable("Serviço de rastreamento não configurado")
@@ -50,7 +51,11 @@ _MOCK_STEPS = [
     ("Entregue", "Entregue ao destinatário em {destino}"),
 ]
 _MOCK_DONE = {"CRIADO": 0, "EM_SEPARACAO": 0, "EM_TRANSPORTE": 2, "ENTREGUE": 4, "CANCELADO": 0}
-_MOCK_WAITING = {"CRIADO": "Aguardando separação", "EM_SEPARACAO": "Em separação no CD", "CANCELADO": "Pedido cancelado"}
+_MOCK_WAITING = {
+    "CRIADO": "Aguardando separação",
+    "EM_SEPARACAO": "Em separação no CD",
+    "CANCELADO": "Pedido cancelado",
+}
 
 
 def mock_tracking(order) -> dict:
@@ -58,8 +63,11 @@ def mock_tracking(order) -> dict:
     done = _MOCK_DONE.get(status, 0)
     base = order.created_at
     events = [
-        {"timestamp": (base + timedelta(hours=6 * (i + 1))).isoformat(), "description": text.format(
-            origem=order.origem, destino=order.destino), "location": order.origem if i < 2 else order.destino}
+        {
+            "timestamp": (base + timedelta(hours=6 * (i + 1))).isoformat(),
+            "description": text.format(origem=order.origem, destino=order.destino),
+            "location": order.origem if i < 2 else order.destino,
+        }
         for i, (_, text) in enumerate(_MOCK_STEPS[:done])
     ]
     label = _MOCK_STEPS[done - 1][0] if done else _MOCK_WAITING.get(status, "Aguardando coleta")

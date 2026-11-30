@@ -5,6 +5,7 @@ Ver docs/06_events.md e corporate/event_catalog.md (repositório da disciplina).
 Envelope obrigatório (6 chaves): eventType, version, eventId, occurredAt, producer, payload.
 Routing key: <modulo>.<evento_snake_case> no exchange `siglog.events` (topic, durável).
 """
+
 import uuid
 from datetime import datetime, timezone
 

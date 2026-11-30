@@ -4,8 +4,11 @@ from tests.integration.test_fluxo_api import CLIENTE, _criar_cliente
 
 def test_collector_expoe_metricas_de_dominio(client, cliente, session_factory):
     cid = _criar_cliente(client, cliente)
-    client.post("/tickets", json={"customer_id": cid, "categoria": "DUVIDA", "assunto": "Dúvida", "mensagem": "Oi"},
-                headers=cliente)
+    client.post(
+        "/tickets",
+        json={"customer_id": cid, "categoria": "DUVIDA", "assunto": "Dúvida", "mensagem": "Oi"},
+        headers=cliente,
+    )
     metricas = {f.name: f for f in DomainCollector(session_factory).collect()}
     assert metricas["siglog_customers"].samples[0].value == 1
     assert metricas["siglog_tickets"].samples[0].labels["status"] == "ABERTO"

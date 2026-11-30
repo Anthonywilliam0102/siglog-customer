@@ -3,6 +3,7 @@
 Sem isso, o excesso fica numa fila de threads (as rotas são síncronas) e tudo, até o /health, deixa de responder.
 Middleware ASGI puro (sem BaseHTTPMiddleware) para não adicionar custo por requisição.
 """
+
 import json
 
 ISENTOS = ("/health", "/metrics")
@@ -19,8 +20,17 @@ class LimiteDeRequisicoes:
             return await self.app(scope, receive, send)
         if self.em_andamento >= self.maximo:
             corpo = json.dumps({"detail": "Servidor ocupado, tente novamente em instantes"}).encode()
-            await send({"type": "http.response.start", "status": 503, "headers": [
-                (b"content-type", b"application/json"), (b"content-length", str(len(corpo)).encode()), (b"retry-after", b"2")]})
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 503,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"content-length", str(len(corpo)).encode()),
+                        (b"retry-after", b"2"),
+                    ],
+                }
+            )
             return await send({"type": "http.response.body", "body": corpo})
         self.em_andamento += 1
         try:
@@ -41,7 +51,15 @@ class LimiteDeCorpo:
             for nome, valor in scope.get("headers", []):
                 if nome == b"content-length" and valor.isdigit() and int(valor) > self.maximo:
                     corpo = json.dumps({"detail": "Corpo da requisição grande demais"}).encode()
-                    await send({"type": "http.response.start", "status": 413, "headers": [
-                        (b"content-type", b"application/json"), (b"content-length", str(len(corpo)).encode())]})
+                    await send(
+                        {
+                            "type": "http.response.start",
+                            "status": 413,
+                            "headers": [
+                                (b"content-type", b"application/json"),
+                                (b"content-length", str(len(corpo)).encode()),
+                            ],
+                        }
+                    )
                     return await send({"type": "http.response.body", "body": corpo})
         return await self.app(scope, receive, send)

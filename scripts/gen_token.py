@@ -2,6 +2,7 @@
 
 Uso: JWT_SECRET=... python scripts/gen_token.py <sub> <cliente|atendente|gestor> [horas]
 """
+
 import os
 import sys
 import time

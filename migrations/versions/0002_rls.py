@@ -6,6 +6,7 @@ das tabelas (postgres), que ignora RLS. Em bancos que não são PostgreSQL não 
 Revision ID: 0002
 Revises: 0001
 """
+
 from alembic import op
 
 revision = "0002"
@@ -13,8 +14,17 @@ down_revision = "0001"
 branch_labels = None
 depends_on = None
 
-TABLES = ["customers", "quotes", "orders", "tickets", "ticket_messages", "claims", "feedback",
-          "outbox_events", "alembic_version"]
+TABLES = [
+    "customers",
+    "quotes",
+    "orders",
+    "tickets",
+    "ticket_messages",
+    "claims",
+    "feedback",
+    "outbox_events",
+    "alembic_version",
+]
 
 
 def upgrade() -> None:

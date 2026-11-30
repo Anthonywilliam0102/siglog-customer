@@ -17,8 +17,11 @@ def _criar_cliente(client, headers):
 
 
 def _pedido(client, headers, cid):
-    q = client.post("/quotes", json={"customer_id": cid, "origem": "São Paulo/SP", "destino": "Recife/PE",
-                                     "peso_kg": 100, "volume_m3": 1}, headers=headers)
+    q = client.post(
+        "/quotes",
+        json={"customer_id": cid, "origem": "São Paulo/SP", "destino": "Recife/PE", "peso_kg": 100, "volume_m3": 1},
+        headers=headers,
+    )
     assert q.status_code == 201, q.text
     o = client.post("/orders", json={"quote_id": q.json()["id"]}, headers=headers)
     assert o.status_code == 201, o.text
@@ -39,17 +42,32 @@ def test_fluxo_completo_e_eventos(client, cliente, atendente, session_factory):
     _, oid = _pedido(client, cliente, cid)
     assert client.get(f"/orders/{oid}", headers=cliente).json()["status"] == "CRIADO"
 
-    t = client.post("/tickets", json={"customer_id": cid, "order_id": oid, "categoria": "ATRASO",
-                                      "prioridade": "ALTA", "assunto": "Atraso", "mensagem": "Onde está?"}, headers=cliente)
+    t = client.post(
+        "/tickets",
+        json={
+            "customer_id": cid,
+            "order_id": oid,
+            "categoria": "ATRASO",
+            "prioridade": "ALTA",
+            "assunto": "Atraso",
+            "mensagem": "Onde está?",
+        },
+        headers=cliente,
+    )
     assert t.status_code == 201
     tid = t.json()["id"]
-    assert client.post(f"/tickets/{tid}/messages", json={"mensagem": "Verificando"}, headers=atendente).status_code == 201
+    assert (
+        client.post(f"/tickets/{tid}/messages", json={"mensagem": "Verificando"}, headers=atendente).status_code == 201
+    )
     detalhe = client.get(f"/tickets/{tid}", headers=cliente).json()
     assert detalhe["status"] == "EM_ATENDIMENTO" and len(detalhe["messages"]) == 3
     assert detalhe["messages"][1]["author_role"] == "sistema"
 
-    sin = client.post("/claims", json={"order_id": oid, "tipo": "AVARIA", "descricao": "Caixa danificada",
-                                       "valor_reclamado": "150.00"}, headers=cliente)
+    sin = client.post(
+        "/claims",
+        json={"order_id": oid, "tipo": "AVARIA", "descricao": "Caixa danificada", "valor_reclamado": "150.00"},
+        headers=cliente,
+    )
     assert sin.status_code == 201
     assert client.get(f"/claims/{sin.json()['id']}", headers=cliente).status_code == 200
 
@@ -62,8 +80,14 @@ def test_fluxo_completo_e_eventos(client, cliente, atendente, session_factory):
     assert client.post("/feedback", json=fb, headers=cliente).status_code == 409  # uma avaliação por pedido
 
     ev = _eventos(session_factory)
-    for esperado in ["customer.cotacao_solicitada", "customer.pedido_criado", "customer.chamado_aberto",
-                     "customer.sinistro_reclamado", "customer.entrega_avaliada", "customer.cliente_notificado"]:
+    for esperado in [
+        "customer.cotacao_solicitada",
+        "customer.pedido_criado",
+        "customer.chamado_aberto",
+        "customer.sinistro_reclamado",
+        "customer.entrega_avaliada",
+        "customer.cliente_notificado",
+    ]:
         assert esperado in ev
 
 
@@ -93,8 +117,11 @@ def test_rn01_cotacao_expirada_e_reuso(client, cliente, session_factory):
     qid, _ = _pedido(client, cliente, cid)
     assert client.post("/orders", json={"quote_id": qid}, headers=cliente).status_code == 409  # já usada
 
-    q2 = client.post("/quotes", json={"customer_id": cid, "origem": "Origem", "destino": "Destino", "peso_kg": 1, "volume_m3": 1},
-                     headers=cliente).json()["id"]
+    q2 = client.post(
+        "/quotes",
+        json={"customer_id": cid, "origem": "Origem", "destino": "Destino", "peso_kg": 1, "volume_m3": 1},
+        headers=cliente,
+    ).json()["id"]
     with session_factory() as s:
         quote = s.get(m.Quote, uuid.UUID(q2))
         quote.expires_at = utcnow() - timedelta(minutes=1)
@@ -106,15 +133,19 @@ def test_rn06_pedido_cancelado_nao_aceita_sinistro(client, cliente, atendente):
     cid = _criar_cliente(client, cliente)
     _, oid = _pedido(client, cliente, cid)
     client.patch(f"/orders/{oid}/status", json={"status": "CANCELADO"}, headers=atendente)
-    r = client.post("/claims", json={"order_id": oid, "tipo": "AVARIA", "descricao": "xx", "valor_reclamado": "1"},
-                    headers=cliente)
+    r = client.post(
+        "/claims", json={"order_id": oid, "tipo": "AVARIA", "descricao": "xx", "valor_reclamado": "1"}, headers=cliente
+    )
     assert r.status_code == 422
 
 
 def test_ticket_resolvido_nao_recebe_mensagem(client, cliente, atendente):
     cid = _criar_cliente(client, cliente)
-    t = client.post("/tickets", json={"customer_id": cid, "categoria": "DUVIDA", "assunto": "Dúvida", "mensagem": "Oi"},
-                    headers=cliente).json()["id"]
+    t = client.post(
+        "/tickets",
+        json={"customer_id": cid, "categoria": "DUVIDA", "assunto": "Dúvida", "mensagem": "Oi"},
+        headers=cliente,
+    ).json()["id"]
     client.patch(f"/tickets/{t}/status", json={"status": "RESOLVIDO"}, headers=atendente)
     assert client.post(f"/tickets/{t}/messages", json={"mensagem": "mais"}, headers=cliente).status_code == 422
 

@@ -1,9 +1,11 @@
 """Criptografia das chaves de API de integração guardadas no banco (Fernet).
 
 A chave é gravada cifrada e NUNCA é devolvida pela API; só o backend a decifra para chamar o serviço do outro squad.
-Gere a chave de criptografia com:  python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+Gere a chave de criptografia com:
+  python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 e defina em SETTINGS_ENCRYPTION_KEY (variável de ambiente do servidor; nunca no repositório).
 """
+
 from cryptography.fernet import Fernet, InvalidToken
 
 from src.config.settings import settings

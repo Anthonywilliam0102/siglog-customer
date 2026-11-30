@@ -16,7 +16,9 @@ class CabecalhosDeSeguranca:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         headers = dict(scope.get("headers", []))
-        https = scope.get("scheme") == "https" or headers.get(b"x-forwarded-proto", b"").split(b",")[0].strip() == b"https"
+        https = (
+            scope.get("scheme") == "https" or headers.get(b"x-forwarded-proto", b"").split(b",")[0].strip() == b"https"
+        )
 
         async def enviar(msg):
             if msg["type"] == "http.response.start":

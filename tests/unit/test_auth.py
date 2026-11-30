@@ -20,7 +20,9 @@ def _h(**claims):
 
 
 def test_token_sem_exp_e_rejeitado(c):
-    assert c.get("/customers/00000000-0000-0000-0000-000000000000", headers=_h(sub="u", role="cliente")).status_code == 401
+    assert (
+        c.get("/customers/00000000-0000-0000-0000-000000000000", headers=_h(sub="u", role="cliente")).status_code == 401
+    )
 
 
 def test_token_expirado_e_rejeitado(c):
@@ -79,8 +81,12 @@ def test_roles_do_supabase_que_nao_sao_de_negocio_sao_rejeitados(monkeypatch, ro
 
 def test_token_es256_validado_pelo_jwks(monkeypatch):
     key = ec.generate_private_key(ec.SECP256R1())
-    token = jwt.encode({"sub": "u9", "role": "authenticated", "exp": int(time.time()) + 60}, key,
-                       algorithm="ES256", headers={"kid": "k1"})
+    token = jwt.encode(
+        {"sub": "u9", "role": "authenticated", "exp": int(time.time()) + 60},
+        key,
+        algorithm="ES256",
+        headers={"kid": "k1"},
+    )
     monkeypatch.setattr(settings, "supabase_url", "https://exemplo.supabase.co")
     fake = SimpleNamespace(get_signing_key_from_jwt=lambda t: SimpleNamespace(key=key.public_key()))
     monkeypatch.setattr(auth, "_jwks", lambda: fake)

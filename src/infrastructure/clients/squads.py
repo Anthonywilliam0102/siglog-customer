@@ -3,6 +3,7 @@
 PENDENTE DE ALINHAMENTO: os caminhos e campos abaixo são uma PROPOSTA do Squad 06
 (ver contracts/consumed/wms e contracts/consumed/financeiro) até os contratos oficiais chegarem.
 """
+
 from datetime import timedelta
 
 import httpx
@@ -13,15 +14,28 @@ SQUADS_COM_PAINEL = {
 }
 
 ROTULO_STATUS = {
-    "wms": {"AGUARDANDO": "Aguardando separação", "EM_SEPARACAO": "Em separação", "SEPARADO": "Separado",
-            "ENVIADO": "Enviado ao transporte", "CANCELADO": "Cancelado"},
+    "wms": {
+        "AGUARDANDO": "Aguardando separação",
+        "EM_SEPARACAO": "Em separação",
+        "SEPARADO": "Separado",
+        "ENVIADO": "Enviado ao transporte",
+        "CANCELADO": "Cancelado",
+    },
     "financeiro": {"PENDENTE": "Cobrança pendente", "PAGA": "Paga", "VENCIDA": "Vencida", "ESTORNADA": "Estornada"},
 }
 
 
-def painel(squad: str, fonte: str, status: str | None = None, detalhes: list | None = None, mensagem: str | None = None) -> dict:
-    return {"squad": squad, "titulo": SQUADS_COM_PAINEL[squad]["titulo"], "fonte": fonte, "status": status,
-            "detalhes": detalhes or [], "mensagem": mensagem}
+def painel(
+    squad: str, fonte: str, status: str | None = None, detalhes: list | None = None, mensagem: str | None = None
+) -> dict:
+    return {
+        "squad": squad,
+        "titulo": SQUADS_COM_PAINEL[squad]["titulo"],
+        "fonte": fonte,
+        "status": status,
+        "detalhes": detalhes or [],
+        "mensagem": mensagem,
+    }
 
 
 def _brl(v) -> str:
@@ -33,7 +47,9 @@ def _traduzir(squad: str, raw: dict, fonte: str) -> dict:
     if squad == "wms":
         det = []
         if raw.get("itens_total") is not None:
-            det.append({"rotulo": "Itens separados", "valor": f"{raw.get('itens_separados', 0)} de {raw['itens_total']}"})
+            det.append(
+                {"rotulo": "Itens separados", "valor": f"{raw.get('itens_separados', 0)} de {raw['itens_total']}"}
+            )
         if raw.get("atualizado_em"):
             det.append({"rotulo": "Atualizado em", "valor": raw["atualizado_em"]})
     else:
@@ -60,12 +76,20 @@ def mock_painel(squad: str, order) -> dict:
     """Dados SIMULADOS (demonstração) derivados do status do pedido."""
     st = str(order.status)
     if squad == "wms":
-        por_status = {"CRIADO": ("AGUARDANDO", 0), "EM_SEPARACAO": ("EM_SEPARACAO", 3), "EM_TRANSPORTE": ("ENVIADO", 5),
-                      "ENTREGUE": ("ENVIADO", 5), "CANCELADO": ("CANCELADO", 0)}
+        por_status = {
+            "CRIADO": ("AGUARDANDO", 0),
+            "EM_SEPARACAO": ("EM_SEPARACAO", 3),
+            "EM_TRANSPORTE": ("ENVIADO", 5),
+            "ENTREGUE": ("ENVIADO", 5),
+            "CANCELADO": ("CANCELADO", 0),
+        }
         status_wms, separados = por_status[st]
         atualizado = order.updated_at.strftime("%d/%m/%Y %H:%M") if order.updated_at else None
         raw = {"status": status_wms, "itens_separados": separados, "itens_total": 5, "atualizado_em": atualizado}
     else:
-        raw = {"status": {"ENTREGUE": "PAGA", "CANCELADO": "ESTORNADA"}.get(st, "PENDENTE"), "valor": str(order.valor_estimado),
-               "vencimento": (order.created_at + timedelta(days=7)).strftime("%d/%m/%Y")}
+        raw = {
+            "status": {"ENTREGUE": "PAGA", "CANCELADO": "ESTORNADA"}.get(st, "PENDENTE"),
+            "valor": str(order.valor_estimado),
+            "vencimento": (order.created_at + timedelta(days=7)).strftime("%d/%m/%Y"),
+        }
     return _traduzir(squad, raw, "simulado")

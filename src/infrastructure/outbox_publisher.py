@@ -4,6 +4,7 @@ Execução: python -m src.infrastructure.outbox_publisher
 Entrega at-least-once: se o processo cair após publicar e antes do commit, o evento é reenviado;
 consumidores devem deduplicar por `eventId`.
 """
+
 import asyncio
 import json
 import logging
@@ -25,9 +26,15 @@ Publish = Callable[[str, dict], Awaitable[None]]
 
 
 def _fetch(session: Session, batch: int) -> list[OutboxEvent]:
-    return list(session.scalars(
-        select(OutboxEvent).where(OutboxEvent.published_at.is_(None))
-        .order_by(OutboxEvent.created_at).limit(batch).with_for_update(skip_locked=True)))
+    return list(
+        session.scalars(
+            select(OutboxEvent)
+            .where(OutboxEvent.published_at.is_(None))
+            .order_by(OutboxEvent.created_at)
+            .limit(batch)
+            .with_for_update(skip_locked=True)
+        )
+    )
 
 
 def _mark_published(session: Session, rows: list[OutboxEvent]) -> None:
@@ -60,8 +67,16 @@ async def connect_with_retry(delay: float = 3.0):
         try:
             return await aio_pika.connect_robust(settings.rabbitmq_url)
         except Exception as exc:  # noqa: BLE001
-            log.warning(json.dumps({"service": settings.service_name, "event": "rabbitmq_unavailable",
-                                    "level": "WARNING", "detail": repr(exc)[:200]}))
+            log.warning(
+                json.dumps(
+                    {
+                        "service": settings.service_name,
+                        "event": "rabbitmq_unavailable",
+                        "level": "WARNING",
+                        "detail": repr(exc)[:200],
+                    }
+                )
+            )
             await asyncio.sleep(delay)
 
 
@@ -74,18 +89,30 @@ async def main() -> None:
 
         async def publish(routing_key: str, payload: dict) -> None:
             await exchange.publish(
-                aio_pika.Message(json.dumps(payload).encode(), content_type="application/json",
-                                 delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-                                 message_id=payload.get("eventId")),
-                routing_key=routing_key)
+                aio_pika.Message(
+                    json.dumps(payload).encode(),
+                    content_type="application/json",
+                    delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+                    message_id=payload.get("eventId"),
+                ),
+                routing_key=routing_key,
+            )
 
         while True:
             try:
                 with SessionLocal() as session:
                     sent = await publish_pending(session, publish)
             except Exception as exc:  # noqa: BLE001 - o worker não pode morrer por uma falha pontual
-                log.error(json.dumps({"service": settings.service_name, "event": "outbox_error",
-                                      "level": "ERROR", "detail": repr(exc)}))
+                log.error(
+                    json.dumps(
+                        {
+                            "service": settings.service_name,
+                            "event": "outbox_error",
+                            "level": "ERROR",
+                            "detail": repr(exc),
+                        }
+                    )
+                )
                 await asyncio.sleep(5)
                 continue
             if sent:

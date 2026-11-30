@@ -1,4 +1,5 @@
 """Chaves de API emitidas pelo CRM para outros squads consultarem pedidos (somente leitura)."""
+
 from sqlalchemy import select
 
 from src.infrastructure import models as m

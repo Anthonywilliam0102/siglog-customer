@@ -8,6 +8,7 @@ Perfil (`cliente` | `atendente` | `gestor`): vem de `app_metadata.role` (só o s
 claim `role`. O `role: "authenticated"` do Supabase vira `cliente` (menor privilégio). `anon`,
 `service_role` e qualquer outro valor são rejeitados. NUNCA ler perfil de `user_metadata` (o usuário edita).
 """
+
 import logging
 from functools import lru_cache
 
@@ -41,8 +42,13 @@ def _decode(token: str) -> dict:
         key, algs = _jwks().get_signing_key_from_jwt(token).key, [alg]
     else:
         raise jwt.InvalidAlgorithmError("algoritmo não aceito")
-    return jwt.decode(token, key, algorithms=algs, leeway=settings.jwt_leeway_seconds,
-                      options={"verify_aud": False, "require": ["exp", "sub"]})
+    return jwt.decode(
+        token,
+        key,
+        algorithms=algs,
+        leeway=settings.jwt_leeway_seconds,
+        options={"verify_aud": False, "require": ["exp", "sub"]},
+    )
 
 
 def _role(claims: dict) -> Role:
@@ -64,8 +70,11 @@ def get_actor(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> A
         raise HTTPException(401, "Token inválido") from exc
 
 
-def get_actor_ou_chave(creds: HTTPAuthorizationCredentials | None = Depends(bearer),
-                       x_api_key: str | None = Header(None), session: Session = Depends(get_session)) -> Actor:
+def get_actor_ou_chave(
+    creds: HTTPAuthorizationCredentials | None = Depends(bearer),
+    x_api_key: str | None = Header(None),
+    session: Session = Depends(get_session),
+) -> Actor:
     """Só para rotas de LEITURA que os outros squads podem chamar: aceita `X-API-Key` (emitida por nós) ou o JWT."""
     if x_api_key:
         ator = svc.ator_da_chave(session, x_api_key)

@@ -1,5 +1,6 @@
 """Nossa camada anticorrupção (ACL) contra o contrato do Tracking em `contracts/consumed/tracking/`.
 Quando o squad 03 entregar o contrato oficial, este teste passa a validar a integração de verdade."""
+
 from pathlib import Path
 
 import pytest
@@ -45,7 +46,9 @@ def test_todo_status_do_contrato_tem_texto_para_o_cliente(status):
 def test_url_chamada_segue_o_caminho_do_contrato(monkeypatch):
     chamadas = []
     monkeypatch.setattr(settings, "tracking_base_url", "http://tracking.invalid")
-    monkeypatch.setattr(tracking.httpx, "get", lambda url, timeout, **kw: chamadas.append(url) or _Resposta(RESP["example"]))
+    monkeypatch.setattr(
+        tracking.httpx, "get", lambda url, timeout, **kw: chamadas.append(url) or _Resposta(RESP["example"])
+    )
     tracking.fetch_tracking("abc")
     assert chamadas == ["http://tracking.invalid/tracking/orders/abc"]
     assert "/tracking/orders/{order_id}" in CONTRATO["paths"]

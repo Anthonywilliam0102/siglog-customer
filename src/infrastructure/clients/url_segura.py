@@ -1,4 +1,5 @@
 """Validação das URLs de integração informadas pela equipe (o servidor vai chamá-las: evita SSRF básico)."""
+
 import ipaddress
 import socket
 from urllib.parse import urlparse

@@ -1,4 +1,5 @@
 """Exporta o contrato para openapi.yaml (rode após alterar rotas/schemas)."""
+
 import json
 import sys
 from pathlib import Path

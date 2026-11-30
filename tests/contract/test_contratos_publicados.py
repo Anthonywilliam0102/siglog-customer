@@ -1,4 +1,5 @@
 """O contrato publicado em `contracts/provided/` precisa ser exatamente o que o código produz e o que o serviço emite."""
+
 import importlib.util
 import json
 from pathlib import Path
@@ -43,15 +44,31 @@ def test_arquivos_versionados_estao_atualizados():
 
 def test_openapi_versionado_esta_atualizado():
     atual = yaml.safe_dump(app.openapi(), allow_unicode=True, sort_keys=False)
-    assert (RAIZ / "openapi.yaml").read_text(encoding="utf-8") == atual, "openapi.yaml desatualizado: rode scripts/gerar_contratos.py"
+    assert (RAIZ / "openapi.yaml").read_text(
+        encoding="utf-8"
+    ) == atual, "openapi.yaml desatualizado: rode scripts/gerar_contratos.py"
 
 
 def test_eventos_realmente_emitidos_obedecem_ao_contrato(client, cliente, atendente, session_factory):
     cid = _criar_cliente(client, cliente)
     _, oid = _pedido(client, cliente, cid)
-    client.post("/tickets", json={"customer_id": cid, "order_id": oid, "categoria": "ATRASO", "prioridade": "ALTA",
-                                  "assunto": "Atraso", "mensagem": "Onde está?"}, headers=cliente)
-    client.post("/claims", json={"order_id": oid, "tipo": "AVARIA", "descricao": "Caixa amassada", "valor_reclamado": "150.00"}, headers=cliente)
+    client.post(
+        "/tickets",
+        json={
+            "customer_id": cid,
+            "order_id": oid,
+            "categoria": "ATRASO",
+            "prioridade": "ALTA",
+            "assunto": "Atraso",
+            "mensagem": "Onde está?",
+        },
+        headers=cliente,
+    )
+    client.post(
+        "/claims",
+        json={"order_id": oid, "tipo": "AVARIA", "descricao": "Caixa amassada", "valor_reclamado": "150.00"},
+        headers=cliente,
+    )
     for st in ("EM_SEPARACAO", "EM_TRANSPORTE", "ENTREGUE"):
         client.patch(f"/orders/{oid}/status", json={"status": st}, headers=atendente)
     client.post("/feedback", json={"target": "ENTREGA", "nota": 5, "order_id": oid}, headers=cliente)
@@ -66,4 +83,9 @@ def test_eventos_realmente_emitidos_obedecem_ao_contrato(client, cliente, atende
 def test_asyncapi_tem_um_canal_por_evento():
     canais = yaml.safe_load((RAIZ / "contracts" / "provided" / "asyncapi.yaml").read_text(encoding="utf-8"))["channels"]
     assert set(canais) == set(ROUTING_KEYS.values())
-    assert json.loads((RAIZ / "contracts" / "provided" / "events" / "PedidoCriado.schema.json").read_text(encoding="utf-8"))["title"] == "PedidoCriado"
+    assert (
+        json.loads(
+            (RAIZ / "contracts" / "provided" / "events" / "PedidoCriado.schema.json").read_text(encoding="utf-8")
+        )["title"]
+        == "PedidoCriado"
+    )

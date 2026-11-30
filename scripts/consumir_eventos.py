@@ -8,6 +8,7 @@ Uso:
     python scripts/consumir_eventos.py --fila wms-pedidos --chave customer.pedido_criado --max 5
   # várias chaves:  --chave customer.pedido_criado --chave customer.sinistro_reclamado     (padrão: customer.#)
 """
+
 import argparse
 import asyncio
 import json
@@ -40,7 +41,9 @@ async def principal(args) -> int:
                                 continue
                             vistos.add(ev["eventId"])
                             recebidos += 1
-                            print(f"{ev['occurredAt']}  {ev['eventType']:<20} {msg.routing_key:<30} id={ev['eventId'][:8]}")
+                            print(
+                                f"{ev['occurredAt']}  {ev['eventType']:<20} {msg.routing_key:<30} id={ev['eventId'][:8]}"
+                            )
                             if recebidos >= args.max:
                                 break
         except TimeoutError:

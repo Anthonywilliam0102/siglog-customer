@@ -1,0 +1,5 @@
+[flake8]
+max-line-length = 120
+# compatibilidade com o Black (E203: espaço antes de ':' em fatias; W503: quebra antes de operador binário)
+extend-ignore = E203, W503
+exclude = .git,__pycache__,.venv,node_modules,frontend

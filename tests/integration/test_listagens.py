@@ -19,12 +19,19 @@ def test_me_devolve_sub_e_perfil(client, cliente, atendente):
 
 def test_listagens_respeitam_rn02(client, cliente, outro_cliente, atendente):
     c1, c2, o1, o2 = _setup(client, cliente, outro_cliente)
-    client.post("/tickets", json={"customer_id": c1, "categoria": "DUVIDA", "assunto": "Dúvida", "mensagem": "Oi"},
-                headers=cliente)
-    client.post("/tickets", json={"customer_id": c2, "categoria": "DUVIDA", "assunto": "Outra", "mensagem": "Oi"},
-                headers=outro_cliente)
-    client.post("/claims", json={"order_id": o1, "tipo": "AVARIA", "descricao": "xxx", "valor_reclamado": "10"},
-                headers=cliente)
+    client.post(
+        "/tickets",
+        json={"customer_id": c1, "categoria": "DUVIDA", "assunto": "Dúvida", "mensagem": "Oi"},
+        headers=cliente,
+    )
+    client.post(
+        "/tickets",
+        json={"customer_id": c2, "categoria": "DUVIDA", "assunto": "Outra", "mensagem": "Oi"},
+        headers=outro_cliente,
+    )
+    client.post(
+        "/claims", json={"order_id": o1, "tipo": "AVARIA", "descricao": "xxx", "valor_reclamado": "10"}, headers=cliente
+    )
 
     assert [c["id"] for c in client.get("/customers", headers=cliente).json()] == [c1]
     assert [o["id"] for o in client.get("/orders", headers=cliente).json()] == [o1]

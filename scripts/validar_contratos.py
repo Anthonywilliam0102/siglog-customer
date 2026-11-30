@@ -2,6 +2,7 @@
 Regras mínimas: o arquivo precisa ser YAML/JSON válido e, se for OpenAPI/AsyncAPI, ter versão e conteúdo (paths/channels).
 Uso: python scripts/validar_contratos.py
 """
+
 import json
 import sys
 from pathlib import Path
@@ -36,7 +37,11 @@ def main() -> int:
     falhas = 0
     for a in arquivos:
         erros = validar(a)
-        print(("FALHA " if erros else "OK    ") + str(a.relative_to(RAIZ)) + ("" if not erros else " -> " + "; ".join(erros)))
+        print(
+            ("FALHA " if erros else "OK    ")
+            + str(a.relative_to(RAIZ))
+            + ("" if not erros else " -> " + "; ".join(erros))
+        )
         falhas += bool(erros)
     tem_contrato = lambda d: any(p.suffix in {".yaml", ".yml", ".json"} for p in d.rglob("*"))  # noqa: E731
     pendentes = [d.name for d in sorted(PASTA.iterdir()) if d.is_dir() and not tem_contrato(d)]

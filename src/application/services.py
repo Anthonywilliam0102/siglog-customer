@@ -1,4 +1,5 @@
 """Casos de uso UC01–UC10. A `Session` do SQLAlchemy atua como Unit of Work (ver ADR-001)."""
+
 import uuid
 from dataclasses import dataclass
 from datetime import timedelta
@@ -32,10 +33,10 @@ class Actor:
 TIPO_CARGA_PADRAO = "SECA"
 SLA_ENTREGA_HORAS = 72
 
+
 # ---------- helpers ----------
 def _emit(session: Session, event_type: str, data: dict) -> None:
-    session.add(m.OutboxEvent(routing_key=events.ROUTING_KEYS[event_type],
-                              payload=events.envelope(event_type, data)))
+    session.add(m.OutboxEvent(routing_key=events.ROUTING_KEYS[event_type], payload=events.envelope(event_type, data)))
 
 
 def _get(session: Session, model, id_: uuid.UUID, label: str):
@@ -63,15 +64,24 @@ def _customer_for(session: Session, actor: Actor, customer_id: uuid.UUID) -> m.C
 
 
 # ---------- UC01 ----------
-def cadastrar_cliente(session: Session, actor: Actor, nome: str, documento: str, tipo: str,
-                      email: str, telefone: str | None, endereco: str | None,
-                      owner_sub: str | None = None) -> m.Customer:
+def cadastrar_cliente(
+    session: Session,
+    actor: Actor,
+    nome: str,
+    documento: str,
+    tipo: str,
+    email: str,
+    telefone: str | None,
+    endereco: str | None,
+    owner_sub: str | None = None,
+) -> m.Customer:
     doc = rules.normalizar_documento(documento, tipo)
     if session.scalar(select(m.Customer).where(m.Customer.documento == doc)):
         raise Conflict("Já existe cliente com este documento")
     owner = owner_sub if (owner_sub and actor.is_staff) else actor.sub
-    c = m.Customer(owner_sub=owner, nome=nome, documento=doc, tipo=tipo, email=email,
-                   telefone=telefone, endereco=endereco)
+    c = m.Customer(
+        owner_sub=owner, nome=nome, documento=doc, tipo=tipo, email=email, telefone=telefone, endereco=endereco
+    )
     session.add(c)
     _flush_or_conflict(session, "Já existe cliente com este documento")
     return c
@@ -82,17 +92,33 @@ def obter_cliente(session: Session, actor: Actor, customer_id: uuid.UUID) -> m.C
 
 
 # ---------- UC02 ----------
-def solicitar_cotacao(session: Session, actor: Actor, customer_id: uuid.UUID, origem: str,
-                      destino: str, peso_kg: float, volume_m3: float) -> m.Quote:
+def solicitar_cotacao(
+    session: Session, actor: Actor, customer_id: uuid.UUID, origem: str, destino: str, peso_kg: float, volume_m3: float
+) -> m.Quote:
     _customer_for(session, actor, customer_id)
-    q = m.Quote(customer_id=customer_id, origem=origem, destino=destino, peso_kg=peso_kg,
-                volume_m3=volume_m3, valor_estimado=rules.estimar_valor(peso_kg, volume_m3),
-                expires_at=rules.utcnow() + rules.COTACAO_VALIDADE)
+    q = m.Quote(
+        customer_id=customer_id,
+        origem=origem,
+        destino=destino,
+        peso_kg=peso_kg,
+        volume_m3=volume_m3,
+        valor_estimado=rules.estimar_valor(peso_kg, volume_m3),
+        expires_at=rules.utcnow() + rules.COTACAO_VALIDADE,
+    )
     session.add(q)
     session.flush()
-    _emit(session, "CotacaoSolicitada", {
-        "cotacaoId": str(q.id), "clienteId": str(customer_id), "origem": origem,
-        "destino": destino, "pesoKg": peso_kg, "volumeM3": volume_m3})
+    _emit(
+        session,
+        "CotacaoSolicitada",
+        {
+            "cotacaoId": str(q.id),
+            "clienteId": str(customer_id),
+            "origem": origem,
+            "destino": destino,
+            "pesoKg": peso_kg,
+            "volumeM3": volume_m3,
+        },
+    )
     return q
 
 
@@ -106,16 +132,33 @@ def criar_pedido(session: Session, actor: Actor, quote_id: uuid.UUID) -> m.Order
         raise Conflict("Cotação já utilizada em um pedido")
     if rules.cotacao_expirada(q.expires_at):  # RN01
         raise DomainError("Cotação expirada")
-    o = m.Order(customer_id=q.customer_id, quote_id=q.id, origem=q.origem, destino=q.destino,
-                valor_estimado=q.valor_estimado, status=PedidoStatus.CRIADO)
+    o = m.Order(
+        customer_id=q.customer_id,
+        quote_id=q.id,
+        origem=q.origem,
+        destino=q.destino,
+        valor_estimado=q.valor_estimado,
+        status=PedidoStatus.CRIADO,
+    )
     q.accepted = True
     session.add(o)
     _flush_or_conflict(session, "Cotação já utilizada em um pedido")
-    _emit(session, "PedidoCriado", {
-        "pedidoId": str(o.id), "clienteId": str(o.customer_id), "origem": o.origem, "destino": o.destino,
-        "itens": [{"sku": "CARGA-GERAL", "quantidade": 1, "pesoKg": q.peso_kg}],
-        "tipoCarga": TIPO_CARGA_PADRAO, "slaHoras": SLA_ENTREGA_HORAS,
-        "cotacaoId": str(q.id), "volumeM3": q.volume_m3, "valorEstimadoBRL": str(o.valor_estimado)})
+    _emit(
+        session,
+        "PedidoCriado",
+        {
+            "pedidoId": str(o.id),
+            "clienteId": str(o.customer_id),
+            "origem": o.origem,
+            "destino": o.destino,
+            "itens": [{"sku": "CARGA-GERAL", "quantidade": 1, "pesoKg": q.peso_kg}],
+            "tipoCarga": TIPO_CARGA_PADRAO,
+            "slaHoras": SLA_ENTREGA_HORAS,
+            "cotacaoId": str(q.id),
+            "volumeM3": q.volume_m3,
+            "valorEstimadoBRL": str(o.valor_estimado),
+        },
+    )
     return o
 
 
@@ -138,8 +181,7 @@ def consultar_rastreamento(session: Session, actor: Actor, order_id: uuid.UUID) 
     return fetch_tracking(str(o.id))
 
 
-def atualizar_status_pedido(session: Session, actor: Actor, order_id: uuid.UUID,
-                            status: PedidoStatus) -> m.Order:
+def atualizar_status_pedido(session: Session, actor: Actor, order_id: uuid.UUID, status: PedidoStatus) -> m.Order:
     """Uso interno (equipe) até o consumidor de eventos do Tracking existir."""
     if not actor.is_staff:
         raise Forbidden("Apenas a equipe pode alterar o status")
@@ -149,43 +191,73 @@ def atualizar_status_pedido(session: Session, actor: Actor, order_id: uuid.UUID,
     if not rules.transicao_valida(o.status, status):
         raise DomainError(f"Transição de status inválida: {o.status} -> {status}")
     o.status = status
-    _emit(session, "ClienteNotificado", {
-        "clienteId": str(o.customer_id), "canal": "email", "motivo": f"pedido {status}"})
+    _emit(
+        session, "ClienteNotificado", {"clienteId": str(o.customer_id), "canal": "email", "motivo": f"pedido {status}"}
+    )
     return o
 
 
 # ---------- UC06 ----------
-def abrir_ticket(session: Session, actor: Actor, customer_id: uuid.UUID, categoria: str,
-                 prioridade: Prioridade, assunto: str, mensagem: str,
-                 order_id: uuid.UUID | None = None) -> m.Ticket:
+def abrir_ticket(
+    session: Session,
+    actor: Actor,
+    customer_id: uuid.UUID,
+    categoria: str,
+    prioridade: Prioridade,
+    assunto: str,
+    mensagem: str,
+    order_id: uuid.UUID | None = None,
+) -> m.Ticket:
     _customer_for(session, actor, customer_id)
     if order_id:
         o = _get(session, m.Order, order_id, "Pedido")
         if o.customer_id != customer_id:
             raise Forbidden("Pedido não pertence ao cliente")
-    t = m.Ticket(customer_id=customer_id, order_id=order_id, categoria=categoria,
-                 prioridade=prioridade, assunto=assunto, sla_due_at=rules.sla_due(prioridade))
+    t = m.Ticket(
+        customer_id=customer_id,
+        order_id=order_id,
+        categoria=categoria,
+        prioridade=prioridade,
+        assunto=assunto,
+        sla_due_at=rules.sla_due(prioridade),
+    )
     session.add(t)
     session.flush()
-    session.add(m.TicketMessage(ticket_id=t.id, author_sub=actor.sub, author_role=actor.role,
-                                mensagem=mensagem))
+    session.add(m.TicketMessage(ticket_id=t.id, author_sub=actor.sub, author_role=actor.role, mensagem=mensagem))
     horas = round((t.sla_due_at - rules.utcnow()).total_seconds() / 3600)
-    session.add(m.TicketMessage(  # resposta automática: confirma o recebimento e informa o prazo (SLA)
-        ticket_id=t.id, author_sub="sistema", author_role="sistema", created_at=rules.utcnow() + timedelta(milliseconds=5),
-        mensagem=f"Recebemos o seu chamado. Prioridade {prioridade.value.lower()}: nossa equipe responde em até {horas} h. "
-                 "Aguarde, vamos falar com você por aqui. Pode enviar novas informações a qualquer momento."))
-    _emit(session, "ChamadoAberto", {
-        "ticketId": str(t.id), "clienteId": str(customer_id),
-        "pedidoId": str(order_id) if order_id else None,
-        "categoria": categoria, "prioridade": prioridade})
+    session.add(
+        m.TicketMessage(  # resposta automática: confirma o recebimento e informa o prazo (SLA)
+            ticket_id=t.id,
+            author_sub="sistema",
+            author_role="sistema",
+            created_at=rules.utcnow() + timedelta(milliseconds=5),
+            mensagem=f"Recebemos o seu chamado. Prioridade {prioridade.value.lower()}: "
+            f"nossa equipe responde em até {horas} h. "
+            "Aguarde, vamos falar com você por aqui. Pode enviar novas informações a qualquer momento.",
+        )
+    )
+    _emit(
+        session,
+        "ChamadoAberto",
+        {
+            "ticketId": str(t.id),
+            "clienteId": str(customer_id),
+            "pedidoId": str(order_id) if order_id else None,
+            "categoria": categoria,
+            "prioridade": prioridade,
+        },
+    )
     return t
 
 
 def consultar_ticket(session: Session, actor: Actor, ticket_id: uuid.UUID) -> tuple[m.Ticket, list]:
     t = _get(session, m.Ticket, ticket_id, "Ticket")
     _customer_for(session, actor, t.customer_id)
-    msgs = list(session.scalars(select(m.TicketMessage).where(m.TicketMessage.ticket_id == t.id)
-                                .order_by(m.TicketMessage.created_at)))
+    msgs = list(
+        session.scalars(
+            select(m.TicketMessage).where(m.TicketMessage.ticket_id == t.id).order_by(m.TicketMessage.created_at)
+        )
+    )
     return t, msgs
 
 
@@ -194,15 +266,13 @@ def responder_ticket(session: Session, actor: Actor, ticket_id: uuid.UUID, mensa
     _customer_for(session, actor, t.customer_id)
     if t.status == TicketStatus.RESOLVIDO:
         raise DomainError("Ticket resolvido não aceita novas mensagens")
-    session.add(m.TicketMessage(ticket_id=t.id, author_sub=actor.sub, author_role=actor.role,
-                                mensagem=mensagem))
+    session.add(m.TicketMessage(ticket_id=t.id, author_sub=actor.sub, author_role=actor.role, mensagem=mensagem))
     if actor.is_staff and t.status == TicketStatus.ABERTO:
         t.status = TicketStatus.EM_ATENDIMENTO
     return t
 
 
-def atualizar_status_ticket(session: Session, actor: Actor, ticket_id: uuid.UUID,
-                            status: TicketStatus) -> m.Ticket:
+def atualizar_status_ticket(session: Session, actor: Actor, ticket_id: uuid.UUID, status: TicketStatus) -> m.Ticket:
     if not actor.is_staff:
         raise Forbidden("Apenas a equipe pode alterar o status")
     t = _get(session, m.Ticket, ticket_id, "Ticket")
@@ -211,19 +281,29 @@ def atualizar_status_ticket(session: Session, actor: Actor, ticket_id: uuid.UUID
 
 
 # ---------- UC07 / UC08 ----------
-def registrar_sinistro(session: Session, actor: Actor, order_id: uuid.UUID, tipo: str,
-                       descricao: str, valor_reclamado) -> m.Claim:
+def registrar_sinistro(
+    session: Session, actor: Actor, order_id: uuid.UUID, tipo: str, descricao: str, valor_reclamado
+) -> m.Claim:
     o = _get(session, m.Order, order_id, "Pedido")
     _customer_for(session, actor, o.customer_id)  # RN03
     if o.status == PedidoStatus.CANCELADO:  # RN06
         raise DomainError("Pedido cancelado não aceita sinistro")
-    c = m.Claim(order_id=o.id, customer_id=o.customer_id, tipo=tipo, descricao=descricao,
-                valor_reclamado=valor_reclamado)
+    c = m.Claim(
+        order_id=o.id, customer_id=o.customer_id, tipo=tipo, descricao=descricao, valor_reclamado=valor_reclamado
+    )
     session.add(c)
     session.flush()
-    _emit(session, "SinistroReclamado", {
-        "sinistroId": str(c.id), "pedidoId": str(o.id), "clienteId": str(o.customer_id),
-        "tipoSinistro": tipo, "valorReclamadoBRL": str(valor_reclamado)})
+    _emit(
+        session,
+        "SinistroReclamado",
+        {
+            "sinistroId": str(c.id),
+            "pedidoId": str(o.id),
+            "clienteId": str(o.customer_id),
+            "tipoSinistro": tipo,
+            "valorReclamadoBRL": str(valor_reclamado),
+        },
+    )
     return c
 
 
@@ -234,9 +314,15 @@ def consultar_sinistro(session: Session, actor: Actor, claim_id: uuid.UUID) -> m
 
 
 # ---------- UC09 / UC10 ----------
-def avaliar(session: Session, actor: Actor, target: FeedbackTarget, nota: int,
-            comentario: str | None, order_id: uuid.UUID | None,
-            ticket_id: uuid.UUID | None) -> m.Feedback:
+def avaliar(
+    session: Session,
+    actor: Actor,
+    target: FeedbackTarget,
+    nota: int,
+    comentario: str | None,
+    order_id: uuid.UUID | None,
+    ticket_id: uuid.UUID | None,
+) -> m.Feedback:
     rules.validar_nota(nota)
     if target == FeedbackTarget.ENTREGA:
         if not order_id:
@@ -252,8 +338,9 @@ def avaliar(session: Session, actor: Actor, target: FeedbackTarget, nota: int,
         t = _get(session, m.Ticket, ticket_id, "Ticket")
         _customer_for(session, actor, t.customer_id)
         customer_id, order_id = t.customer_id, None
-    f = m.Feedback(customer_id=customer_id, target=target, order_id=order_id,
-                   ticket_id=ticket_id, nota=nota, comentario=comentario)
+    f = m.Feedback(
+        customer_id=customer_id, target=target, order_id=order_id, ticket_id=ticket_id, nota=nota, comentario=comentario
+    )
     session.add(f)
     try:
         session.flush()
@@ -261,9 +348,19 @@ def avaliar(session: Session, actor: Actor, target: FeedbackTarget, nota: int,
         session.rollback()
         raise Conflict("Este item já foi avaliado") from exc
     if target == FeedbackTarget.ENTREGA:
-        _emit(session, "EntregaAvaliada", {
-            "avaliacaoId": str(f.id), "pedidoId": str(order_id), "viagemId": None, "nota": nota,
-            "comentario": comentario, "entregueNoPrazo": None, "clienteId": str(customer_id)})
+        _emit(
+            session,
+            "EntregaAvaliada",
+            {
+                "avaliacaoId": str(f.id),
+                "pedidoId": str(order_id),
+                "viagemId": None,
+                "nota": nota,
+                "comentario": comentario,
+                "entregueNoPrazo": None,
+                "clienteId": str(customer_id),
+            },
+        )
     return f
 
 
@@ -284,8 +381,14 @@ def listar_clientes(session: Session, actor: Actor, limit: int = 50, offset: int
     return _listar(session, actor, m.Customer, limit=limit, offset=offset)
 
 
-def listar_pedidos(session: Session, actor: Actor, status: PedidoStatus | None = None,
-                   customer_id: uuid.UUID | None = None, limit: int = 50, offset: int = 0):
+def listar_pedidos(
+    session: Session,
+    actor: Actor,
+    status: PedidoStatus | None = None,
+    customer_id: uuid.UUID | None = None,
+    limit: int = 50,
+    offset: int = 0,
+):
     where = []
     if status:
         where.append(m.Order.status == status)
@@ -294,8 +397,9 @@ def listar_pedidos(session: Session, actor: Actor, status: PedidoStatus | None =
     return _listar(session, actor, m.Order, *where, limit=limit, offset=offset)
 
 
-def listar_tickets(session: Session, actor: Actor, status: TicketStatus | None = None,
-                   limit: int = 50, offset: int = 0):
+def listar_tickets(
+    session: Session, actor: Actor, status: TicketStatus | None = None, limit: int = 50, offset: int = 0
+):
     where = [m.Ticket.status == status] if status else []
     return _listar(session, actor, m.Ticket, *where, limit=limit, offset=offset)
 
@@ -305,8 +409,13 @@ def listar_sinistros(session: Session, actor: Actor, limit: int = 50, offset: in
 
 
 # ---------- integrações com outros squads (Configurações) ----------
-SQUADS = {"wms": "Squad 01 · WMS & Estoque", "frota": "Squad 02 · Frota & Roteirização", "tracking": "Squad 03 · Rastreamento",
-          "financeiro": "Squad 04 · Financeiro", "rh": "Squad 05 · RH & Jornada"}
+SQUADS = {
+    "wms": "Squad 01 · WMS & Estoque",
+    "frota": "Squad 02 · Frota & Roteirização",
+    "tracking": "Squad 03 · Rastreamento",
+    "financeiro": "Squad 04 · Financeiro",
+    "rh": "Squad 05 · RH & Jornada",
+}
 
 
 def _so_equipe(actor: Actor) -> None:
@@ -315,9 +424,15 @@ def _so_equipe(actor: Actor) -> None:
 
 
 def _integracao_out(squad: str, cfg: m.IntegrationSetting | None) -> dict:
-    return {"squad": squad, "nome": SQUADS[squad], "base_url": cfg.base_url if cfg else None,
-            "header_name": cfg.header_name if cfg else "X-API-Key", "tem_chave": bool(cfg and cfg.api_key_enc),
-            "atualizado_em": cfg.updated_at if cfg else None, "atualizado_por": cfg.updated_by if cfg else None}
+    return {
+        "squad": squad,
+        "nome": SQUADS[squad],
+        "base_url": cfg.base_url if cfg else None,
+        "header_name": cfg.header_name if cfg else "X-API-Key",
+        "tem_chave": bool(cfg and cfg.api_key_enc),
+        "atualizado_em": cfg.updated_at if cfg else None,
+        "atualizado_por": cfg.updated_by if cfg else None,
+    }
 
 
 def listar_integracoes(session: Session, actor: Actor) -> list[dict]:
@@ -326,8 +441,15 @@ def listar_integracoes(session: Session, actor: Actor) -> list[dict]:
     return [_integracao_out(sq, existentes.get(sq)) for sq in SQUADS]
 
 
-def salvar_integracao(session: Session, actor: Actor, squad: str, base_url: str | None, header_name: str | None,
-                      api_key: str | None, limpar_chave: bool) -> dict:
+def salvar_integracao(
+    session: Session,
+    actor: Actor,
+    squad: str,
+    base_url: str | None,
+    header_name: str | None,
+    api_key: str | None,
+    limpar_chave: bool,
+) -> dict:
     """A chave de API é cifrada e nunca devolvida. `base_url` vazio remove a URL (volta ao padrão do servidor)."""
     _so_equipe(actor)
     if squad not in SQUADS:
@@ -379,7 +501,9 @@ def paineis_do_pedido(session: Session, actor: Actor, order_id: uuid.UUID) -> li
         cfg = session.get(m.IntegrationSetting, sq)
         if cfg and cfg.base_url:
             chave = decifrar(cfg.api_key_enc) if cfg.api_key_enc else None
-            paineis.append(clientes_squads.fetch_painel(sq, str(o.id), cfg.base_url, {cfg.header_name: chave} if chave else None))
+            paineis.append(
+                clientes_squads.fetch_painel(sq, str(o.id), cfg.base_url, {cfg.header_name: chave} if chave else None)
+            )
         elif settings.tracking_mock:
             paineis.append(clientes_squads.mock_painel(sq, o))
         else:
@@ -406,11 +530,17 @@ def testar_integracao(session: Session, actor: Actor, squad: str) -> dict:
         return round((time.perf_counter() - t0) * 1000)
 
     try:
-        r = httpx.get(cfg.base_url, timeout=4.0, headers={cfg.header_name: chave} if chave else {}, follow_redirects=False)
+        r = httpx.get(
+            cfg.base_url, timeout=4.0, headers={cfg.header_name: chave} if chave else {}, follow_redirects=False
+        )
         return {"ok": r.status_code < 500, "status_http": r.status_code, "ms": ms(), "erro": None}
     except httpx.HTTPError:
-        return {"ok": False, "status_http": None, "ms": ms(),
-                "erro": "Não foi possível conectar ao endereço configurado."}
+        return {
+            "ok": False,
+            "status_http": None,
+            "ms": ms(),
+            "erro": "Não foi possível conectar ao endereço configurado.",
+        }
 
 
 # ---------- chaves de API emitidas por nós (outros squads chamam o CRM) ----------

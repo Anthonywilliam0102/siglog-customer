@@ -1,6 +1,7 @@
 """Gera `contracts/provided/` (JSON Schemas, exemplos e AsyncAPI dos eventos) e `openapi.yaml` a partir do código.
 Uso: python scripts/gerar_contratos.py        (rode depois de mudar rotas, schemas ou eventos; o CI confere se está atualizado)
 """
+
 import json
 import subprocess
 import sys

@@ -2,6 +2,7 @@
 
 Coletadas no scrape consultando o banco; se o banco falhar, o coletor não derruba o /metrics.
 """
+
 import logging
 
 from prometheus_client.core import GaugeMetricFamily
@@ -22,8 +23,14 @@ class DomainCollector:
             with self._session_factory() as s:
                 clientes = s.scalar(select(func.count(m.Customer.id))) or 0
                 por_status = dict(s.execute(select(m.Ticket.status, func.count()).group_by(m.Ticket.status)).all())
-                vencidos = s.scalar(select(func.count(m.Ticket.id)).where(
-                    m.Ticket.status != "RESOLVIDO", m.Ticket.sla_due_at < utcnow())) or 0
+                vencidos = (
+                    s.scalar(
+                        select(func.count(m.Ticket.id)).where(
+                            m.Ticket.status != "RESOLVIDO", m.Ticket.sla_due_at < utcnow()
+                        )
+                    )
+                    or 0
+                )
                 sinistros = dict(s.execute(select(m.Claim.status, func.count()).group_by(m.Claim.status)).all())
                 media = s.scalar(select(func.avg(m.Feedback.nota)))
                 avaliacoes = s.scalar(select(func.count(m.Feedback.id))) or 0
