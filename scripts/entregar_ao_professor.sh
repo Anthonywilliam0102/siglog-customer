@@ -5,7 +5,8 @@
 #   ENVIAR=1 sh scripts/entregar_ao_professor.sh   # além disso, faz o push da branch (precisa de acesso ao repositório)
 # Nunca faz push em main/develop: só na branch feature/squad06-entrega-modulo-customer.
 set -eu
-REPO_URL="https://github.com/marcolinoee/ads_universo_siglog.git"
+# Se você NÃO tem permissão de escrita no repositório do professor, faça um fork e rode com REPO_URL=<url-do-seu-fork>.git
+REPO_URL="${REPO_URL:-https://github.com/marcolinoee/ads_universo_siglog.git}"
 PASTA="${PASTA_PROFESSOR:-../ads_universo_siglog}"
 BRANCH="feature/squad06-entrega-modulo-customer"
 MSG="feat(siglog-customer): entrega do módulo CRM, SAC e Portal do Cliente"
@@ -37,8 +38,9 @@ git commit -m "$MSG"
 echo "== Commit criado em $BRANCH:"; git log --oneline -1; git show --stat --oneline HEAD | tail -3
 if [ "${ENVIAR:-0}" = "1" ]; then
   git push -u origin "$BRANCH"
-  echo "== Enviado. Abra o PR (base: develop):"
-  echo "https://github.com/marcolinoee/ads_universo_siglog/compare/develop...$BRANCH?expand=1"
+  echo "== Enviado. Abra o PR (base: develop do repositório da disciplina):"
+  DONO="$(git remote get-url origin | sed -E 's#.*github.com[:/]([^/]+)/.*#\1#')"
+  echo "https://github.com/marcolinoee/ads_universo_siglog/compare/develop...$DONO:$BRANCH?expand=1"
   echo "Título: $MSG   |  Descrição: copie scripts/pr_professor.md (marque [x] Squad 06)"
 else
   echo "== Pronto para enviar. Revise e rode de novo com ENVIAR=1 (ou: cd $PASTA && git push -u origin $BRANCH)"
