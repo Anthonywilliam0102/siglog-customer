@@ -236,6 +236,10 @@ def main() -> None:
     shutil.copytree(RAIZ / "docs" / "adr", adr)
     for md in adr.glob("*.md"):
         md.write_text(reescrever_links(md.read_text(encoding="utf-8")), encoding="utf-8")
+    # 2b) apresentação do Demoday (editável) junto da documentação
+    pptx = RAIZ / "docs" / "apresentacao" / "SIGLOG_Squad06_Customer.pptx"
+    if pptx.is_file():
+        shutil.copy2(pptx, docs / "21_apresentacao_demoday.pptx")
     # 3) README e .env.example do squad
     (destino / "README.md").write_text(readme(), encoding="utf-8")
     (destino / ".env.example").write_text(env_example(), encoding="utf-8")

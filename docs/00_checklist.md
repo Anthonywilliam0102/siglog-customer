@@ -130,6 +130,7 @@ Legenda: [x] feito · [ ] pendente · 👤 depende de uma pessoa do squad · �
 - [x] **Release v1.0.0 publicada (28/11)** no GitHub, apontando para `5cf7ab0` (merge do PR #6, o que está Live no Render)
 - [x] **Rodada de segurança (28/11):** 44 testes novos (`tests/security/`), 4 achados corrigidos (500 com Infinity, textos sem limite, porta no SSRF, `/metrics` público) + cabeçalhos do front; relatório em `docs/21_seguranca.md`. Pendente depois do Demoday: `react-router` v7, desligar cadastro aberto, SonarCloud
 - [x] **Segurança validada na produção (28/11):** `scripts/seguranca_producao.py` com 49 OK e 0 falhas depois do PR #9 (HSTS na API e no portal); dados idênticos antes e depois
+- [x] **Entrega ao repositório da disciplina preparada (30/11):** eventos no envelope corporativo, OpenAPI 3.0.3, Black/Flake8 120, pasta `squads/siglog-customer/` montada por `scripts/montar_entrega.py`, esteira reproduzida com Python 3.11 (140 testes, 95%), deck `.pptx` em `docs/apresentacao/`. Falta: enviar a branch e abrir o PR (👤 quem organiza o grupo) e a revisão de um colega
 - [ ] Consumo de eventos (WMS e Financeiro) — depende dos contratos oficiais
 - [ ] Release Candidate (congelamento)
 - [ ] Release v1.0.0 (tag)

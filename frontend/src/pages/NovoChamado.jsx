@@ -137,7 +137,7 @@ export default function NovoChamado() {
         </div>
         <div className="chat-acao">
           {etapa === 'tema' && !aguardandoCliente && (
-            <div className="chips">{TEMAS.map((t) => <button key={t[0]} type="button" onClick={() => aoEscolherTema(t)}>{t[1]}</button>)}</div>
+            <div className="chips">{TEMAS.map((t) => <button key={t[0]} type="button" disabled={pedidos.carregando} onClick={() => aoEscolherTema(t)}>{t[1]}</button>)}</div>
           )}
           {etapa === 'tema' && aguardandoCliente && <p className="muted">Escolha o cliente atendido para começar.</p>}
           {etapa === 'pedido' && !ocupado && (

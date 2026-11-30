@@ -7,7 +7,7 @@ Atributos de qualidade priorizados: **desempenho, disponibilidade, segurança, e
 - **Decisão:** API stateless (FastAPI/uvicorn), escrita de eventos via Outbox (não bloqueia a resposta esperando o broker), consultas indexadas por `customer_id`.
 - **Benefício:** processo escala horizontalmente; latência da API independe do RabbitMQ.
 - **Custo:** o `POST` faz mais uma escrita (outbox) na transação.
-- **Trade-off:** eventos chegam com atraso de ~1 s (polling do worker) em troca de resiliência. Validação: teste K6 (docs/13_load_test.md) — **PENDENTE**.
+- **Trade-off:** eventos chegam com atraso de ~1 s (polling do worker) em troca de resiliência. Validação: teste K6 local (docs/13_load_test.md): 100 req/s com p95 de 415 ms e 0,19% de erro; acima disso a API recusa rápido (503) em vez de travar (pool com timeout e limite de requisições em andamento); o pico de 500 req/s ficou acima da capacidade medida (cerca de 47 req/s atendidas com 1 processo e 210 com 4).
 
 ## Cenário 2 — Disponibilidade: dependência externa indisponível
 - **Estímulo:** Tracking fora do ar; ou RabbitMQ fora do ar.
