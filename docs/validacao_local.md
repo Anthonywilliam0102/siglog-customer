@@ -379,3 +379,22 @@ OK    URL da Frota intacta depois dos testes de SSRF
 Leitura antes e depois idêntica (hash por rota) e igual à da rodada 10: clientes 1, pedidos 12, chamados 8, sinistros 7, integrações 5, chaves de API 1.
 
 Pendência da rodada 10 que continua: a chave de API ativa em produção (`wms`, "Integração teste") não foi revogada.
+
+## 2026-11-29 — Rodada 12: stack local em Python 3.11, envelope corporativo e E2E dev (código `75329cc`)
+
+### Stack — CONFIRMADO
+`docker compose up -d --build` com o override local de sempre (o `.env` aponta para o Supabase; sem o override o comando usaria produção). Banco em `api` e `worker`: host `postgres`. Imagem `python:3.11-slim`, no container Python 3.11.18.
+- `api` healthy, `/health` 200; `rabbitmq` healthy (`check_running` OK). Nenhum reinício.
+- `worker`, `grafana`, `jaeger` não têm healthcheck no Compose: rodando; Grafana `/api/health` 200 com `database: ok`; Jaeger UI 200 com o serviço `siglog-customer`; o worker publicou os eventos (outbox sem pendentes).
+- Migrações `0001`–`0004` mudaram só de formatação (AST idêntica); `alembic upgrade head` num banco temporário vazio chegou à `0004` com esquema igual ao do banco local (temporário removido).
+
+### Eventos — CONFIRMADO
+Token de cliente por `scripts/gen_token.py`; cliente, cotação e pedido pela API (201).
+`consumir_eventos.py --fila teste-vscode --max 3` (a opção `--fila` é obrigatória): `CotacaoSolicitada` (`customer.cotacao_solicitada`) e `PedidoCriado` (`customer.pedido_criado`). Total 2, encerrado por tempo: o fluxo pedido só gera 2 eventos.
+Envelope cru (fila de inspeção): chaves exatamente `eventType`, `version` ("1.0"), `eventId`, `occurredAt`, `producer` ("siglog-customer"), `payload`. `PedidoCriado` validou contra `contracts/provided/events/PedidoCriado.schema.json`; `pedidoId` e `clienteId` conferem. Filas de teste apagadas.
+
+### E2E (`E2E_MODE=dev`, Chrome, front local) — CONFIRMADO: 42/42, exit 0
+Front em um Vite próprio (porta 5174) com as variáveis `VITE_SUPABASE_*` vazias, para o login por token; proxy para a API local. Inclui "rastreamento com 4 eventos" (com `TRACKING_MOCK=true`), que falhava na rodada 5, e a revogação da chave de teste.
+
+### NÃO VERIFICADO
+Ambiente publicado, consumidores dos outros squads com as routing keys novas, `ruff`/`pytest` (não pedidos nesta rodada).
