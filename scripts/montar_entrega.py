@@ -53,7 +53,6 @@ COPIAR = [
     "openapi.yaml",
     "Dockerfile",
     "docker-compose.yml",
-    "docker-compose.supabase.yml",
     "docker-compose.integracao.yml",
     "requirements.txt",
     "requirements-dev.txt",
@@ -73,7 +72,11 @@ def reescrever_links(texto: str) -> str:
     for antigo, novo in sorted(DOCS.items(), key=lambda kv: -len(kv[0])):
         texto = re.sub(rf"(?<![\w/]){re.escape(antigo)}", novo, texto)
         texto = texto.replace(f"docs/{antigo}", f"docs/{novo}")
-    return texto.replace("docs/00_checklist.md", "docs/20_validacao_local.md")
+    texto = texto.replace("docs/00_checklist.md", "docs/20_validacao_local.md")
+    # arquivo só do repositório de origem (usa a tag YAML `!reset`, que o validador da disciplina não aceita)
+    return texto.replace(
+        "`docker-compose.supabase.yml`", "`docker-compose.supabase.yml` (somente no repositório de origem do squad)"
+    )
 
 
 def eventos_md() -> str:
