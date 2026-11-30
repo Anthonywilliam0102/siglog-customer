@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -223,14 +223,25 @@ def abrir_ticket(
     )
     session.add(t)
     session.flush()
-    session.add(m.TicketMessage(ticket_id=t.id, author_sub=actor.sub, author_role=actor.role, mensagem=mensagem))
-    horas = round((t.sla_due_at - rules.utcnow()).total_seconds() / 3600)
+    agora = rules.utcnow()
+    # Horários explícitos: a mensagem do cliente vem 1 ms antes da resposta automática (ordem determinística,
+    # mesmo em máquinas lentas ou com relógio de baixa resolução).
+    session.add(
+        m.TicketMessage(
+            ticket_id=t.id,
+            author_sub=actor.sub,
+            author_role=actor.role,
+            created_at=agora - timedelta(milliseconds=1),
+            mensagem=mensagem,
+        )
+    )
+    horas = round((t.sla_due_at - agora).total_seconds() / 3600)
     session.add(
         m.TicketMessage(  # resposta automática: confirma o recebimento e informa o prazo (SLA)
             ticket_id=t.id,
             author_sub="sistema",
             author_role="sistema",
-            created_at=rules.utcnow() + timedelta(milliseconds=5),
+            created_at=agora,
             mensagem=f"Recebemos o seu chamado. Prioridade {prioridade.value.lower()}: "
             f"nossa equipe responde em até {horas} h. "
             "Aguarde, vamos falar com você por aqui. Pode enviar novas informações a qualquer momento.",
@@ -255,7 +266,9 @@ def consultar_ticket(session: Session, actor: Actor, ticket_id: uuid.UUID) -> tu
     _customer_for(session, actor, t.customer_id)
     msgs = list(
         session.scalars(
-            select(m.TicketMessage).where(m.TicketMessage.ticket_id == t.id).order_by(m.TicketMessage.created_at)
+            select(m.TicketMessage).where(m.TicketMessage.ticket_id == t.id)
+            # empate de horário: a resposta automática vem antes das mensagens humanas
+            .order_by(m.TicketMessage.created_at, case((m.TicketMessage.author_role == "sistema", 0), else_=1))
         )
     )
     return t, msgs

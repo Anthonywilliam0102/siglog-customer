@@ -210,3 +210,21 @@ def test_pool_esgotado_responde_503_rapido(client, cliente, monkeypatch):
     monkeypatch.setattr(services, "listar_pedidos", sem_conexao)
     r = client.get("/orders", headers=cliente)
     assert r.status_code == 503 and r.headers["retry-after"] == "2"
+
+
+def test_ordem_das_mensagens_do_chamado_e_estavel(client, cliente, atendente, monkeypatch):
+    """Resposta automática logo após a mensagem do cliente, mesmo com relógio de baixa resolução (horário fixo)."""
+    from datetime import datetime, timezone
+
+    from src.application import services
+
+    fixo = datetime(2026, 11, 30, 12, 0, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(services.rules, "utcnow", lambda: fixo)  # todos os horários iguais: força o desempate
+    cid = _criar_cliente(client, cliente)
+    t = client.post(
+        "/tickets",
+        json={"customer_id": cid, "categoria": "ATRASO", "prioridade": "ALTA", "assunto": "teste", "mensagem": "oi"},
+        headers=cliente,
+    ).json()["id"]
+    papeis = [m["author_role"] for m in client.get(f"/tickets/{t}", headers=cliente).json()["messages"]]
+    assert papeis == ["cliente", "sistema"]
