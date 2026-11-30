@@ -13,6 +13,7 @@ MSG="feat(siglog-customer): entrega do módulo CRM, SAC e Portal do Cliente"
 
 AQUI="$(pwd)"
 [ -d "$PASTA/.git" ] || git clone "$REPO_URL" "$PASTA"
+PASTA="$(cd "$PASTA" && pwd)"   # caminho absoluto (o script troca de pasta várias vezes)
 cd "$PASTA"
 git fetch origin
 git checkout develop
